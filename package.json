@@ -1,0 +1,7 @@
+{
+  "name": "asistente-leyes-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "dependencies": { "@google/genai": "^3.12.0" }
+}

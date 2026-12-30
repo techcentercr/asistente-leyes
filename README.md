@@ -30,6 +30,14 @@ Para descargar versiones nuevas desde SINALEVI: `pip install playwright`, `playw
 
 La raíz redirige a `public/`. Pages solo sirve archivos, así que ahí funciona el buscador, pero no el asistente con IA, que necesita Firebase.
 
+## Publicar en Vercel (lo más simple)
+
+1. En https://vercel.com/new, entrá con GitHub e importá este repositorio.
+2. En Environment Variables, agregá `GEMINI_API_KEY` con tu clave.
+3. Tocá Deploy.
+
+`vercel.json` y `api/preguntar.js` ya traen la configuración. El límite por persona es básico (vive en memoria); poné un tope de gasto en la cuenta de Gemini.
+
 ## Publicar en Firebase
 
 Requiere el plan Blaze y una base de Firestore creada.

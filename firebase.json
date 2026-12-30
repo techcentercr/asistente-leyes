@@ -1,0 +1,9 @@
+{
+  "firestore": { "rules": "firestore.rules" },
+  "functions": [{ "source": "functions", "codebase": "default", "ignore": ["node_modules", ".env", "*.test.js", "local.js"] }],
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [{ "source": "/api/preguntar", "function": { "functionId": "preguntar", "region": "us-central1" } }]
+  }
+}

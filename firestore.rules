@@ -1,0 +1,7 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Solo el servidor lee y escribe los cupos
+    match /{doc=**} { allow read, write: if false; }
+  }
+}

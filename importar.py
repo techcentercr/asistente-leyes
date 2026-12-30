@@ -1,0 +1,85 @@
+"""Descarga leyes completas de SINALEVI y genera leyes.json para la app.
+
+Uso:
+    pip install playwright
+    playwright install chromium
+    python importar.py              # todas las leyes de la lista
+    python importar.py 40197 35669  # solo algunas (id = param1 en la URL)
+"""
+import json, re, sys, time
+from urllib.robotparser import RobotFileParser
+
+BASE = "https://sinalevi.go.cr"
+URL = BASE + "/ResultadosNormativa/Informacion?param1={}&param3=1"
+PAUSA = 5  # segundos entre leyes, para no cargar el servidor
+LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738]
+
+
+def separar(texto):
+    """El sitio cierra cada artículo con un enlace 'Ficha Artículo N'."""
+    partes = re.split(r"^\s*Ficha Art[ií]culo\s+(.+?)\s*$", texto, flags=re.M | re.I)
+    arts = []
+    for cuerpo, numero in zip(partes[0::2], partes[1::2]):
+        # Descarta títulos y capítulos anteriores al encabezado del artículo
+        ini = re.search(r"^\s*(art[ií]culos?|transitorio)\b", cuerpo, flags=re.M | re.I)
+        if ini:
+            cuerpo = cuerpo[ini.start():]
+        cuerpo = re.sub(r"^\s*art[ií]culos?\s+\d+\s*(?:bis|ter|quater)?\s*[°ºo]?\s*[.\-—–\s]*", "",
+                        cuerpo, count=1, flags=re.I)
+        lineas = [re.sub(r"\s+", " ", l).strip() for l in cuerpo.splitlines()]
+        parrafos = []
+        for l in filter(None, lineas):
+            nuevo = re.match(r"^(\(|[a-zñ]{1,2}\)|\d+[).])", l, re.I)
+            # Las leyes viejas vienen cortadas por renglón: se vuelven a unir
+            if parrafos and not nuevo and not re.search(r"[.:;)]$", parrafos[-1]):
+                parrafos[-1] += " " + l
+            else:
+                parrafos.append(l)
+        if parrafos:
+            arts.append([numero, [], "\n".join(parrafos)])
+    return arts
+
+
+def leer(page, id_):
+    page.goto(URL.format(id_), wait_until="domcontentloaded", timeout=60000)
+    page.get_by_text(re.compile(r"Versión de la Norma")).first.wait_for(timeout=60000)
+    page.wait_for_timeout(1500)
+    texto = page.locator("main").inner_text()
+    titulos = [t.strip() for t in page.locator("main h1").all_inner_texts() if t.strip()]
+    version = re.search(r"Versión de la Norma:\s*(\d+ de \d+)", texto)
+    numero = re.search(r"\d+", titulos[0])
+    return {"id": id_, "num": numero.group() if numero else "", "nombre": titulos[1],
+            "version": version.group(1) if version else "",
+            "consultado": time.strftime("%Y-%m-%d"), "art": separar(texto)}
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    ids = [int(a) for a in sys.argv[1:]] or LEYES
+    robots = RobotFileParser(BASE + "/robots.txt")
+    robots.read()
+    if not robots.can_fetch("*", URL.format(ids[0])):
+        sys.exit("robots.txt no permite esta consulta. Pedí acceso a la PGR.")
+    salida = []
+    with sync_playwright() as p:
+        nav = p.chromium.launch()
+        page = nav.new_page()
+        for i, id_ in enumerate(ids):
+            if i:
+                time.sleep(PAUSA)
+            try:
+                ley = leer(page, id_)
+                salida.append(ley)
+                print(f"{ley['num']} {ley['nombre']}: {len(ley['art'])} artículos")
+            except Exception as e:
+                print(f"Falló {id_}: {e}", file=sys.stderr)
+        nav.close()
+    if not salida:
+        sys.exit("No se descargó ninguna ley; no se escribió leyes.json.")
+    with open("leyes.json", "w", encoding="utf-8") as f:
+        json.dump(salida, f, ensure_ascii=False)
+    print("Listo: leyes.json")
+
+
+if __name__ == "__main__":
+    main()

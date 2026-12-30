@@ -1,0 +1,55 @@
+// Búsqueda BM25 en memoria: elige los artículos que se envían a Gemini.
+const STOP = new Set('a al ante antes como con cual cuales cuando de del desde donde el ella en entre es esa ese esta este esto hay la las le lo los me mi mis necesito no o para pero por porque puede pueden puedo que quien se si sin sobre son su sus tengo tiene un una uno y ya hacer debo quiero'.split(' '));
+const SIN = {
+  soda: ['actividad', 'lucrativa', 'patente', 'licencia'], negocio: ['actividad', 'lucrativa', 'patente', 'licencia'],
+  local: ['comercial', 'patente'], comercio: ['lucrativa', 'patente', 'comercial'], patente: ['lucrativa', 'licencia'],
+  permiso: ['licencia'], basura: ['residuo'], casa: ['construccion', 'obra'], construir: ['construccion', 'licencia', 'obra'],
+  construccion: ['obra', 'licencia'], multa: ['sancion', 'infraccion'], rio: ['ribera', 'quebrada', 'proteccion'],
+  quebrada: ['ribera', 'rio', 'proteccion'], naciente: ['proteccion', 'manantial'], distancia: ['metro', 'horizontal', 'radio'],
+  retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'],
+  cuanto: ['porcentaje', 'monto'], paga: ['porcentaje', 'pago'], demora: ['plazo', 'silencio', 'positivo'],
+  tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'],
+  aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'], licitacion: ['reducida', 'menor', 'mayor'],
+};
+export const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Quita plural y vocal final: naciente/nacientes, licencia/licencias
+const raiz = w => w.length > 4 ? w.replace(/s$/, '').replace(/[aeo]$/, '') : w;
+const palabras = s => (normalizar(s).match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w) && (w.length > 2 || /\d/.test(w)));
+
+export function crearIndice(leyes) {
+  const docs = leyes.flatMap(l => l.art.map(a => ({
+    id: `${l.num}-${a[0]}`.replace(/\s+/g, '_'), ley: l.nombre, num: l.num, version: l.version || '',
+    articulo: a[0], texto: a[2], extracto: Boolean(a[3]),
+    url: `https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=${l.id}&param3=1`,
+  })));
+  const df = new Map();
+  const sinonimos = new Map(Object.entries(SIN).map(([k, v]) => [raiz(k), v]));
+  for (const d of docs) {
+    d.tf = new Map(); const ps = palabras(`${d.ley} ${d.texto}`).map(raiz); d.largo = ps.length;
+    // El encabezado dice de qué trata el artículo; pesa más
+    d.inicio = new Set(palabras(d.texto.slice(0, 160)).map(raiz));
+    for (const p of ps) d.tf.set(p, (d.tf.get(p) || 0) + 1);
+    for (const p of d.tf.keys()) df.set(p, (df.get(p) || 0) + 1);
+  }
+  const medio = docs.reduce((n, d) => n + d.largo, 0) / docs.length;
+
+  return function buscar(pregunta, k = 16) {
+    const pesos = new Map(), base = palabras(pregunta);
+    for (const w of base) pesos.set(raiz(w), 1);
+    for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
+    const pedido = normalizar(pregunta).match(/art(?:iculo|\.)?\s*(\d+)/)?.[1];
+    return docs.map(d => {
+      let p = 0;
+      for (const [t, w] of pesos) {
+        const f = d.tf.get(t); if (!f) continue;
+        const idf = Math.log(1 + (docs.length - df.get(t) + 0.5) / (df.get(t) + 0.5));
+        p += w * idf * f * 2.2 / (f + 1.2 * (0.55 + 0.45 * d.largo / medio)) * (d.inicio.has(t) ? 1.5 : 1);
+      }
+      if (pedido && d.articulo.split(' ')[0] === pedido) p += 6;
+      if (base.includes(d.num)) p += 4;
+      if (/transitorio/i.test(d.articulo) && !/transitorio/i.test(pregunta)) p *= 0.5;
+      return { d, p };
+    }).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, k)
+      .map(({ d: { tf, largo, inicio, ...d } }) => d);
+  };
+}

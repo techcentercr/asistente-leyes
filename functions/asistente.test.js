@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { crearIndice } from './buscar.js';
+import { comprobar, responder, validarPregunta } from './responder.js';
+const buscar = crearIndice(JSON.parse(readFileSync(new URL('./leyes.json', import.meta.url), 'utf8')));
+const ids = q => buscar(q).map(a => a.id);
+
+test('encuentra los artículos esperados', () => {
+  assert.ok(ids('¿Puedo abrir una soda sin uso de suelo?').includes('4240-29'));
+  assert.ok(ids('¿Necesito permiso para construir una casa?').includes('833-74'));
+  assert.ok(ids('¿Qué pasa si la municipalidad tarda en resolver?').includes('8220-7'));
+  assert.ok(ids('distancia a una naciente').includes('7575-33'));
+});
+test('rechaza citas inventadas', () => {
+  const arts = buscar('certificado de uso de suelo');
+  const ok = { hay_base: true, respuesta: 'Se ocupa certificado [4240-28].', citas: ['4240-28'] };
+  assert.equal(comprobar(ok, arts).fuentes[0].id, '4240-28');
+  for (const malo of [
+    { ...ok, respuesta: 'Dice algo [9999-1].' }, { ...ok, respuesta: 'Mezcla [4240-28, 9999-1].' }, { ...ok, respuesta: 'Sin cita.' },
+    { ...ok, respuesta: 'Según el artículo 777 [4240-28].' }, { ...ok, hay_base: false }, null, {},
+  ]) assert.equal(comprobar(malo, arts).hay_base, false);
+});
+test('arma la llamada y tolera JSON roto', async () => {
+  let req; const ai = t => ({ models: { generateContent: async r => { req = r; return { text: t }; } } });
+  const r = await responder({ ai: ai('{"hay_base":true,"respuesta":"Sí [833-74].","citas":["833-74"]}'), buscar, pregunta: 'permiso para construir' });
+  assert.equal(r.hay_base, true); assert.match(req.contents, /\[833-74\]/); assert.equal(req.config.responseMimeType, 'application/json');
+  assert.equal((await responder({ ai: ai('{"hay'), buscar, pregunta: 'permiso para construir' })).hay_base, false);
+});
+test('valida la pregunta', () => { assert.ok(validarPregunta('a').error); assert.ok(validarPregunta('x'.repeat(501)).error); assert.ok(validarPregunta({}).error); });
+test('acepta variantes de formato en las citas', () => {
+  const arts = buscar('¿Puedo abrir una soda sin certificado de uso de suelo?');
+  for (const respuesta of ['No [4240-29, 7794-88].', 'No [Ley 4240-29].', 'No [4240-29][7794-88].', 'No [4240-29 y 7794-88].'])
+    assert.equal(comprobar({ hay_base: true, respuesta, citas: ['[4240-29]'] }, arts).hay_base, true, respuesta);
+  const r = comprobar({ hay_base: false, respuesta: 'Falta el reglamento.' }, arts);
+  assert.equal(r.motivo, 'sin_base'); assert.match(r.respuesta, /Falta el reglamento/);
+});

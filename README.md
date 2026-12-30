@@ -1,0 +1,45 @@
+# Asistente de leyes municipales
+
+Buscador de leyes con respuestas de Gemini. Cada respuesta cita artículos comprobados y enlaza a SINALEVI.
+
+## Probar en tu computadora
+
+Requiere Node 22 o superior.
+
+1. Creá una clave en https://aistudio.google.com/apikey
+2. En `functions`, copiá `.env.example` como `.env` y pegá la clave.
+3. Ejecutá:
+
+       cd functions
+       npm install
+       npm run local
+
+4. Abrí http://localhost:5000
+
+## Actualizar las leyes
+
+El proyecto ya trae las 10 leyes completas (1.267 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
+
+    node actualizar-leyes.mjs C:\Users\TU_USUARIO\Downloads\leyes.json
+
+Para descargar versiones nuevas desde SINALEVI: `pip install playwright`, `playwright install chromium` y `python importar.py`, que genera `leyes.json`.
+
+## Publicar en Firebase
+
+Requiere el plan Blaze y una base de Firestore creada.
+
+    npm install -g firebase-tools
+    firebase login
+    firebase use --add
+    firebase functions:secrets:set GEMINI_API_KEY
+    firebase deploy
+
+En Firestore, activá una política TTL sobre el campo `vence` de la colección `cupos` para borrar los contadores viejos.
+
+## Ajustes
+
+- Límites diarios: `POR_PERSONA` y `TOTAL_DIARIO` en `functions/index.js`. `npm run local` no aplica límites.
+- Modelo: variable `GEMINI_MODELO` (por defecto `gemini-3.5-flash-lite`).
+- Pruebas: `npm test` en `functions`.
+
+No subás `.env` a GitHub. Es una herramienta informativa: no sustituye asesoría legal.

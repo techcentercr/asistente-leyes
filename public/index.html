@@ -35,8 +35,8 @@ h1{font-size:clamp(36px,5.4vw,56px);line-height:1.05}.h>div>p{margin-top:18px;co
 @media(max-width:480px){#bp{width:100%}}
 </style>
 <header id="preguntar"><div class="w"><nav aria-label="Secciones"><b>Leyes municipales</b><div><a href="#preguntar">Preguntar</a><a href="#buscar">Buscar</a><a href="#leyes">Leyes</a></div></nav>
-<div class="h"><div><h1>La ley municipal, clara y con su fuente</h1><p>Preguntá con tus palabras. La respuesta cita los artículos exactos y podés leerlos ahí mismo.</p></div>
-<form id="fp"><label for="p">¿Qué necesitás saber?</label><textarea id="p" maxlength="500" placeholder="Ej.: ¿Puedo abrir una soda sin certificado de uso de suelo?"></textarea><div><small id="av"></small><button id="bp">Preguntar</button></div></form></div>
+<div class="h"><div><h1>La ley municipal, clara y con su fuente</h1><p id="in">Preguntá con tus palabras. La respuesta cita los artículos exactos y podés leerlos ahí mismo.</p></div>
+<form id="fp"><label for="p" id="lp">¿Qué necesitás saber?</label><textarea id="p" maxlength="500" placeholder="Ej.: ¿Puedo abrir una soda sin certificado de uso de suelo?"></textarea><div><small id="av"></small><button id="bp">Preguntar</button></div></form></div>
 <div class="ej"><p>Preguntas de ejemplo</p><div id="ej"></div></div></div>
 <svg class="cinta" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"><defs><path id="o" d="M0 46C180-8 380-4 600 32S1010 78 1200 14V260H0z"/></defs>
 <use href="#o" fill="#1746b8"/><use href="#o" y="13" fill="#fff"/><use href="#o" y="26" fill="#ce1126"/><use href="#o" y="52" fill="#fff"/><use href="#o" y="65" fill="#1746b8"/><use href="#o" y="78" fill="#fff"/></svg></header>
@@ -88,6 +88,8 @@ const U='https://sinalevi.go.cr/ResultadosNormativa/Informacion?param3=1&param1=
 const TEMAS=['Uso de suelo','Plan regulador','Construcción','Patentes','Trámites','Impuestos','Residuos','Agua y ambiente','Gobierno local'];
 // art: [número, temas (índices), texto, extracto?]  | párrafos separados por \n
 const MODO='api'; // 'claude' en la página de Claude; 'api' con el servidor propio
+// GitHub Pages solo sirve archivos: ahí no hay servidor para la IA y la caja funciona como buscador
+const SOLO_BUSCAR=MODO==='api'&&location.hostname.endsWith('.github.io');
 const BASE=[
 {id:40197,num:'7794',nombre:'Código Municipal',version:'70 de 70',art:[
 ['1',[8],'El municipio está constituido por el conjunto de personas vecinas residentes en un mismo cantón, que promueven y administran sus propios intereses, por medio del gobierno municipal.\n(Así reformado por el aparte a) del artículo único de la Ley N° 8679 del 12 de noviembre de 2008).'],
@@ -168,6 +170,8 @@ function draw(){const raw=nor($('q').value),num=raw.match(/art(?:iculo|\.)?\s*(\
  const g=words.map(w=>[w,...(SIN[w]||[])]);
  if(words.length){const sc=P.map(a=>{let c=0,p=0;const ini=nor(a.x.slice(0,160));for(const s of g){const m=s.reduce((x,t,i)=>x+Math.min(hits(a.k,t),4)*(i?1:3)+(ini.includes(t)?(i?2:6):0),0);if(m||s[0]===a.l.num){c++;p+=m}}return{a,c,p}}).filter(x=>x.c);
   const full=sc.filter(x=>x.c===g.length);aprox=!full.length&&sc.length>0;P=(full.length?full:sc).sort((x,y)=>y.c-x.c||y.p-x.p).map(x=>x.a)}
+ // Una frase larga se ordena por relevancia, no por coincidencia exacta
+ if(words.length>3){const o=new Map(indice()($('q').value,40).map((d,i)=>[d.id,i])),de=a=>o.get(`${a.l.num}-${a.n}`.replace(/\s+/g,'_'));P=A.filter(a=>de(a)!==undefined&&(!$('ley').value||a.l.id==$('ley').value)&&(tema<0||a.t.includes(tema))).sort((x,y)=>de(x)-de(y));aprox=false}
  W=g.flat();shown=activo?P:[];const f=n=>n.toLocaleString('es-CR');
  $('n').textContent=!activo?`${f(A.length)} artículos de ${L.filter(l=>l.art.length).length} leyes`:!P.length?'Sin resultados. Probá otra palabra o quitá el tema.':(aprox?'Ningún artículo tiene todas las palabras. Los más cercanos: ':'')+f(P.length)+(P.length===1?' artículo':' artículos');
  $('lim').hidden=!activo;
@@ -286,8 +290,8 @@ function comprobar(r, articulos) {
 
 return{crearIndice,comprobar,INSTRUCCIONES,SIN_BASE,AVISO}})();
 let idxDe=null,idx=null;
-const pedir=async(sample,pregunta)=>{if(idxDe!==L){idx=IA.crearIndice(L);idxDe=L}
- const arts=idx(pregunta);if(!arts.length)return{respuesta:IA.SIN_BASE,fuentes:[]};
+const indice=()=>{if(idxDe!==L){idx=IA.crearIndice(L);idxDe=L}return idx};
+const pedir=async(sample,pregunta)=>{const arts=indice()(pregunta);if(!arts.length)return{respuesta:IA.SIN_BASE,fuentes:[]};
  const ctx=arts.map(a=>`[${a.id}] ${a.ley}, Ley ${a.num}, artículo ${a.articulo}${a.extracto||a.texto.length>6000?' (PARCIAL)':''}\n${a.texto.slice(0,6000)}`).join('\n\n');
  let r;for(let n=0;n<2;n++){const v=await sample.json(`${IA.INSTRUCCIONES}\n\nARTÍCULOS\n\n${ctx}\n\nPREGUNTA\n${pregunta}${n?IA.AVISO:''}\n\nDevolvé solo un objeto JSON con esta forma: {"hay_base": boolean, "respuesta": string, "citas": [identificadores usados, sin corchetes]}`,n?{cache:false}:{});
   r=IA.comprobar(v,arts);if(r.motivo!=='cita'&&r.motivo!=='formato')break}
@@ -313,6 +317,9 @@ $('fp').onsubmit=async e=>{e.preventDefault();const q=$('p').value.trim(),o=$('o
   else{const ac=el('div','','ac'),b=el('button','Buscar estas palabras','b');b.onclick=()=>{$('q').value=q;$('ley').value='';tema=-1;go();$('buscar').scrollIntoView()};ac.append(b);iz.append(ac)}
  }catch(x){pinta(el('p',x?.aviso||(x?.code==='rate_limited'?'Llegaste al límite de uso por ahora. Probá más tarde.':x?.code==='not_granted'?'Hace falta tu permiso para usar Claude en esta página.':'No se pudo responder. Intentá de nuevo; el buscador sigue funcionando.')))}
  $('bp').disabled=false;$('bp').textContent='Preguntar'};
+if(SOLO_BUSCAR){$('in').textContent='Escribí tu consulta y encontrá los artículos relacionados, con enlace a su texto oficial.';$('lp').textContent='¿Qué querés buscar?';$('bp').textContent='Buscar';$('av').textContent='Esta versión busca artículos. No genera respuestas con IA.';
+ document.querySelector('nav a').textContent='Inicio';
+ $('fp').onsubmit=e=>{e.preventDefault();const q=$('p').value.trim();if(!q)return;$('q').value=q;$('ley').value='';tema=-1;go();$('buscar').scrollIntoView()}}
 (async()=>{try{const x=await fetch('leyes.json');if(x.ok){const d=await x.json();if(valid(d))L=DEF=d}}catch{}
 const saved=get('leyes-json');if(saved&&valid(saved))L=saved;
 load();const h=window.claude?.hot,start=d=>{const u=d?.ui||get('leyes-ui');if(u){if(u.p)$('p').value=u.p;$('q').value=u.q||'';$('ley').value=u.ley||'';if(!$('ley').value)$('ley').value='';tema=u.tema??-1}draw()};

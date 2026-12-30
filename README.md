@@ -24,6 +24,10 @@ El proyecto ya trae las 10 leyes completas (1.267 artículos, consultadas el 30 
 
 Para descargar versiones nuevas desde SINALEVI: `pip install playwright`, `playwright install chromium` y `python importar.py`, que genera `leyes.json`.
 
+## GitHub Pages
+
+La raíz redirige a `public/`. Pages solo sirve archivos, así que ahí funciona el buscador, pero no el asistente con IA, que necesita Firebase.
+
 ## Publicar en Firebase
 
 Requiere el plan Blaze y una base de Firestore creada.

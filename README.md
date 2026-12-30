@@ -4,10 +4,12 @@ Buscador de leyes con respuestas de Gemini. Cada respuesta cita artículos compr
 
 ## Probar en tu computadora
 
+En Windows: doble clic en `probar.bat`. Pide la clave la primera vez y abre la app. A mano:
+
 Requiere Node 22 o superior.
 
 1. Creá una clave en https://aistudio.google.com/apikey
-2. En `functions`, copiá `.env.example` como `.env` y pegá la clave.
+2. En `functions`, copiá `.env.example` como `.env.local` y pegá la clave.
 3. Ejecutá:
 
        cd functions
@@ -46,4 +48,4 @@ En Firestore, activá una política TTL sobre el campo `vence` de la colección 
 - Modelo: variable `GEMINI_MODELO` (por defecto `gemini-3.5-flash-lite`).
 - Pruebas: `npm test` en `functions`.
 
-No subás `.env` a GitHub. Es una herramienta informativa: no sustituye asesoría legal.
+No subás `.env.local` a GitHub. Es una herramienta informativa: no sustituye asesoría legal.

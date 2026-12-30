@@ -5,7 +5,7 @@ import { GoogleGenAI } from '@google/genai';
 import { crearIndice } from './buscar.js';
 import { responder, validarPregunta } from './responder.js';
 
-if (!process.env.GEMINI_API_KEY) { console.error('Falta GEMINI_API_KEY en functions/.env'); process.exit(1); }
+if (!process.env.GEMINI_API_KEY) { console.error('Falta GEMINI_API_KEY en functions/.env.local'); process.exit(1); }
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const leyes = new URL('./leyes.json', import.meta.url);
 const buscar = crearIndice(JSON.parse(await readFile(leyes, 'utf8')));

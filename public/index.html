@@ -100,11 +100,12 @@ article h3{font-size:25px;color:var(--blue)}.m{color:var(--mut);font-size:14px}.
 @media(max-width:760px){#c ul{grid-template-columns:minmax(0,1fr)}}
 footer{background:var(--navy);color:#cfd8ee;font-size:15px;padding-block:34px 40px}footer .w{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px 56px}footer b{color:#fff}
 footer summary{cursor:pointer;color:#fff;min-height:44px;display:flex;align-items:center}footer code{color:#fff}#f{display:block;margin:12px 0;max-width:100%}
+.cr{grid-column:1/-1;border-top:1px solid #ffffff2e;padding-top:18px}
 @media(max-width:760px){footer .w{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="leyes"><div class="w"><h2>Leyes y reglamentos incluidos</h2><p>Leyes y reglamentos completos, en la versión que mostraba SINALEVI el 30 de diciembre de 2026. La propuesta de plan regulador va aparte porque no consta que esté vigente.</p><div id="c"></div></div></section></main>
 <footer><div class="w"><p><b>Prototipo no oficial.</b> Textos tomados de SINALEVI, de la Procuraduría General de la República. Los comentarios y pronunciamientos del Código Municipal vienen de la edición del IFAM de febrero de 2024 y pueden ser anteriores a reformas recientes. La propuesta de plan regulador de Poás viene de los documentos municipales de abril de 2026; no consta que esté aprobada ni publicada. Verificá la versión vigente en el enlace oficial; esta herramienta no sustituye asesoría legal.</p>
-<details><summary>Actualizar los textos</summary><p>Elegí el archivo <code>leyes.json</code> que genera el importador. El cambio queda solo en este navegador.</p><input id="f" type="file" accept=".json,application/json" aria-label="Archivo leyes.json"><button class="b" id="z">Quitar el archivo cargado</button><p id="fm" aria-live="polite"></p></details></div></footer>
+<details><summary>Actualizar los textos</summary><p>Elegí el archivo <code>leyes.json</code> que genera el importador. El cambio queda solo en este navegador.</p><input id="f" type="file" accept=".json,application/json" aria-label="Archivo leyes.json"><button class="b" id="z">Quitar el archivo cargado</button><p id="fm" aria-live="polite"></p></details><p class="cr">Creado por <b>Tech Center CR</b></p></div></footer>
 <script>
 {
 const U='https://sinalevi.go.cr/ResultadosNormativa/Informacion?param3=1&param1=';

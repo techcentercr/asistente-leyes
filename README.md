@@ -20,7 +20,7 @@ Requiere Node 22 o superior.
 
 ## Actualizar las leyes
 
-El proyecto ya trae las 10 leyes completas (1.267 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
+El proyecto ya trae las 15 leyes completas (1.715 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
 
     node actualizar-leyes.mjs C:\Users\TU_USUARIO\Downloads\leyes.json
 

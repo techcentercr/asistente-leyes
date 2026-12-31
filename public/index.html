@@ -193,7 +193,8 @@ $('z').onclick=()=>{try{localStorage.removeItem('leyes-json')}catch{}L=DEF;load(
 const IA=(()=>{// Búsqueda BM25 en memoria: elige los artículos que se envían a Gemini.
 const STOP = new Set('a al ante antes como con cual cuales cuando de del desde donde el ella en entre es esa ese esta este esto hay la las le lo los me mi mis necesito no o para pero por porque puede pueden puedo que quien se si sin sobre son su sus tengo tiene un una uno y ya hacer debo quiero'.split(' '));
 const SIN = {
-  soda: ['actividad', 'lucrativa', 'patente', 'licencia'], negocio: ['actividad', 'lucrativa', 'patente', 'licencia'],
+  soda: ['actividad', 'lucrativa', 'patente', 'licencia', 'comercial', 'establecimiento'],
+  negocio: ['actividad', 'lucrativa', 'patente', 'licencia', 'comercial', 'establecimiento'], suelo: ['certificado', 'zonificacion'],
   local: ['comercial', 'patente'], comercio: ['lucrativa', 'patente', 'comercial'], patente: ['lucrativa', 'licencia'],
   permiso: ['licencia'], basura: ['residuo'], casa: ['construccion', 'obra'], construir: ['construccion', 'licencia', 'obra'],
   construccion: ['obra', 'licencia'], multa: ['sancion', 'infraccion'], rio: ['ribera', 'quebrada', 'proteccion'],

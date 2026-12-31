@@ -25,7 +25,7 @@ export function crearIndice(leyes) {
     id: `${l.clave || l.num}-${a[0]}`.replace(/\s+/g, '_'), ley: l.nombre, num: l.num,
     ref: l.ref || `Ley ${l.num}`, grupo: l.grupo || '', version: l.version || '',
     articulo: a[0], texto: a[2], extracto: Boolean(a[3]),
-    url: `https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=${l.id}&param3=1`,
+    url: l.url ?? `https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=${l.id}&param3=1`, norma: l.id,
   })));
   const df = new Map();
   const sinonimos = new Map(Object.entries(SIN).map(([k, v]) => [raiz(k), v]));
@@ -33,11 +33,13 @@ export function crearIndice(leyes) {
     d.tf = new Map(); const ps = palabras(`${d.ley} ${d.texto}`).map(raiz); d.largo = ps.length;
     // El encabezado dice de qué trata el artículo; pesa más
     d.titulo = new Set(palabras(d.ley).map(raiz));
-    d.inicio = new Set(palabras(d.texto.slice(0, 160)).map(raiz));
+    d.inicio = new Set(palabras(d.texto.slice(0, 160) + (d.grupo === 'PROP' && d.texto.match(/\nZONA .+/)?.[0] || '')).map(raiz));
     for (const p of ps) d.tf.set(p, (d.tf.get(p) || 0) + 1);
-    for (const p of d.tf.keys()) df.set(p, (df.get(p) || 0) + 1);
+    // La propuesta no cuenta en las frecuencias: así no cambia el orden de lo vigente
+    if (d.grupo !== 'PROP') for (const p of d.tf.keys()) df.set(p, (df.get(p) || 0) + 1);
   }
-  const medio = docs.reduce((n, d) => n + d.largo, 0) / docs.length;
+  const base0 = docs.filter(d => d.grupo !== 'PROP'), total = base0.length;
+  const medio = base0.reduce((n, d) => n + d.largo, 0) / total;
 
   return function buscar(pregunta, k = 31) {
     const pesos = new Map(), base = palabras(pregunta);
@@ -48,7 +50,7 @@ export function crearIndice(leyes) {
       let p = 0;
       for (const [t, w] of pesos) {
         const f = d.tf.get(t); if (!f) continue;
-        const idf = Math.log(1 + (docs.length - df.get(t) + 0.5) / (df.get(t) + 0.5));
+        const idf = Math.log(1 + (total - (df.get(t) || 0) + 0.5) / ((df.get(t) || 0) + 0.5));
         p += w * idf * f * 2.2 / (f + 1.2 * (0.55 + 0.45 * d.largo / medio)) * (d.inicio.has(t) ? 1.5 : 1);
       }
       // La ley que trata del tema por su nombre pesa más: Construcciones para una obra
@@ -57,20 +59,24 @@ export function crearIndice(leyes) {
       if (d.ref.startsWith('Ley') && base.includes(d.num)) p += 4;
       // Lo que rige en el cantón pesa un poco más; mucho más si la pregunta lo nombra
       if (d.grupo === 'Poás') p *= base.includes('poas') ? 1.4 : 1.1;
+      // Las medidas por zona están en las tablas de parámetros urbanísticos
+      if (d.grupo === 'PROP' && /\nZONA /.test(d.texto) && /lote|cobertura|altura|pisos?\b|retiro|densidad|frente|minim|maxim/.test(normalizar(pregunta))) p *= 2.2;
       if (/transitorio/i.test(d.articulo) && !/transitorio/i.test(pregunta)) p *= 0.5;
       return { d, p };
     }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
     // Cada grupo tiene su espacio, para que un reglamento largo no desplace a la ley que lo respalda
     const cupo = { 'Poás': Math.round(k * 0.3), REG: Math.round(k * 0.26) }, usados = {};
     cupo[''] = k - cupo['Poás'] - cupo.REG;
+    // La propuesta de plan regulador va aparte y al final: no le quita espacio a lo vigente
+    cupo.PROP = Math.round(k * (base.includes('regulador') || base.includes('propuesta') ? 0.33 : 0.16));
     // Dentro de los reglamentos, ninguno acapara el espacio de su grupo
     const elegidos = orden.filter(({ d }) => {
-      const g = d.grupo in cupo ? d.grupo : '', norma = `n${d.url}`;
+      const g = d.grupo in cupo ? d.grupo : '', norma = `n${d.norma}`;
       if ((usados[g] || 0) >= cupo[g] || (g && (usados[norma] || 0) >= Math.ceil(cupo[g] * (g === 'REG' ? 0.35 : 0.5)))) return false;
       usados[g] = (usados[g] || 0) + 1; usados[norma] = (usados[norma] || 0) + 1;
       return true;
     });
-    return elegidos
-      .map(({ d: { tf, largo, inicio, titulo, ...d } }) => d);
+    return [...elegidos.filter(x => x.d.grupo !== 'PROP'), ...elegidos.filter(x => x.d.grupo === 'PROP')]
+      .map(({ d: { tf, largo, inicio, titulo, norma, ...d } }) => d);
   };
 }

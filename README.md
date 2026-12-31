@@ -20,7 +20,7 @@ Requiere Node 22 o superior.
 
 ## Actualizar las leyes
 
-El proyecto ya trae 38 normas completas: 21 leyes nacionales, 4 reglamentos nacionales, la ley de patentes de Poás y 12 reglamentos de Poás (4.052 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
+El proyecto ya trae 38 normas completas: 21 leyes nacionales, 4 reglamentos nacionales, la ley de patentes de Poás y 12 reglamentos de Poás (4.052 artículos, consultadas el 30 de diciembre de 2026). Aparte incluye la propuesta de plan regulador de Poás: 6 reglamentos, 736 artículos, tomados de los PDF municipales de abril de 2026. **No consta que esté aprobada ni publicada en La Gaceta**; la app la rotula como propuesta. Está en `propuesta.json`, y `actualizar-leyes.mjs` la agrega siempre. Para reemplazarlas por una versión nueva, desde la carpeta principal:
 
     node actualizar-leyes.mjs C:\Users\TU_USUARIO\Downloads\leyes.json
 

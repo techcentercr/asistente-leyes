@@ -65,3 +65,10 @@ test('si el modelo elegido falla, responde el rápido', async () => {
   const r = await m.responder({ ai, buscar, pregunta: 'licencia de construcción' });
   assert.equal(r.hay_base, true); assert.deepEqual(usados, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']); assert.equal(r.modelo, 'gemini-3.5-flash-lite');
 });
+test('la propuesta de plan regulador va al final, rotulada y sin quitar espacio a lo vigente', () => {
+  const r = buscar('¿Cuál es el área mínima de lote en zona residencial de media densidad en Poás?');
+  const p = r.findIndex(a => a.grupo === 'PROP');
+  assert.ok(p > 0 && r.slice(p).every(a => a.grupo === 'PROP' && /sin vigencia confirmada/.test(a.ref) && a.url === ''));
+  assert.ok(r.some(a => a.id === '900003-61'));
+  assert.equal(buscar('naciente').filter(a => a.grupo !== 'PROP').length, 31);
+});

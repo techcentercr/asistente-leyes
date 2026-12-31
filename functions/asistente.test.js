@@ -57,3 +57,9 @@ test('separa las normas de Poás y del INVU sin perder la ley nacional', () => {
   assert.equal(r.find(a => a.grupo === 'INVU').ref, 'Reglamento del INVU');
   assert.ok(ids('¿Se puede construir cerca de una naciente en Poás?').some(i => i.startsWith('71269-')));
 });
+test('si el modelo elegido falla, responde el rápido', async () => {
+  const usados = []; const ai = { models: { generateContent: async r => { usados.push(r.model); if (r.model !== 'gemini-3.5-flash-lite') throw Object.assign(new Error('x'), { status: 503 }); return { text: '{"hay_base":true,"respuesta":"Sí [833-74].","citas":[]}' }; } } };
+  process.env.GEMINI_MODELO = 'gemini-3.8-flash'; const m = await import('./responder.js?otro');
+  const r = await m.responder({ ai, buscar, pregunta: 'licencia de construcción' });
+  assert.equal(r.hay_base, true); assert.deepEqual(usados, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']); assert.equal(r.modelo, 'gemini-3.5-flash-lite');
+});

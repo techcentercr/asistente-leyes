@@ -69,12 +69,25 @@ export function comprobar(r, articulos) {
   return { hay_base: true, respuesta, fuentes: [...new Set(marcas)], motivo: '' };
 }
 
-// Gemini a veces responde 500 o 503 por saturación: se reintenta dos veces con pausa
+// Primero el modelo elegido, con tiempo límite; si falla o tarda, responde el rápido
+export const RAPIDO = 'gemini-3.5-flash-lite';
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
-async function pedir(ai, solicitud) {
+async function pedir(ai, solicitud, hasta) {
+  const modelos = [...new Set([solicitud.model, RAPIDO])];
   for (let n = 0; ; n++) {
-    try { return await ai.models.generateContent(solicitud); }
-    catch (e) { if (n >= 2 || ![500, 502, 503, 504].includes(e?.status)) throw e; await espera(800 * (n + 1)); }
+    const model = modelos[Math.min(n, modelos.length - 1)], ultimo = model === RAPIDO;
+    const queda = hasta - Date.now(), limite = ultimo ? queda : Math.min(28000, queda - 14000);
+    try {
+      if (limite < 1000) { if (!ultimo) continue; throw Object.assign(new Error('Sin tiempo'), { status: 504 }); }
+      const config = { ...solicitud.config, abortSignal: AbortSignal.timeout(limite) };
+      if (!ultimo) config.thinkingConfig = { thinkingLevel: 'LOW' };
+      return { res: await ai.models.generateContent({ ...solicitud, model, config }), model };
+    } catch (e) {
+      console.warn('Falló', model, e?.status || e?.name, String(e?.message).slice(0, 200));
+      if (!ultimo) continue;
+      if (n >= 3 || ![500, 502, 503, 504].includes(e?.status) || hasta - Date.now() < 6000) throw e;
+      await espera(800 * n);
+    }
   }
 }
 
@@ -86,20 +99,21 @@ export async function responder({ ai, buscar, pregunta }) {
     return `[${a.id}] ${a.ley}, ${a.ref}, artículo ${a.articulo}${corto || a.extracto ? ' (PARCIAL)' : ''}\n${a.texto.slice(0, MAX_ARTICULO)}`;
   }).join('\n\n');
   let r;
+  const hasta = Date.now() + 52000;
   // Si la respuesta no pasa el control, se pide una sola vez más
   for (let intento = 0; intento < 2; intento++) {
-    const res = await pedir(ai, {
+    const { res, model } = await pedir(ai, {
       model: MODELO,
       contents: `ARTÍCULOS\n\n${contexto}\n\nPREGUNTA\n${pregunta}${intento ? AVISO : ''}`,
       config: {
         systemInstruction: INSTRUCCIONES, maxOutputTokens: 4096,
         responseMimeType: 'application/json', responseJsonSchema: ESQUEMA,
       },
-    });
+    }, hasta);
     let json = null;
     try { json = JSON.parse(res.text); } catch { /* respuesta cortada o vacía */ }
-    r = comprobar(json, articulos);
-    if (r.motivo !== 'cita' && r.motivo !== 'formato') break;
+    r = { ...comprobar(json, articulos), modelo: model };
+    if ((r.motivo !== 'cita' && r.motivo !== 'formato') || hasta - Date.now() < 16000) break;
   }
   return r;
 }

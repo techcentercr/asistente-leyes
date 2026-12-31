@@ -11,6 +11,7 @@ test('encuentra los artículos esperados', () => {
   assert.ok(ids('¿Necesito permiso para construir una casa?').includes('833-74'));
   for (const q of ['¿Qué pasa si la municipalidad no resuelve mi permiso a tiempo?', 'la muni no me responde']) assert.ok(ids(q).includes('8220-7'), q);
   assert.ok(ids('¿Qué pasa si la municipalidad tarda en resolver?').includes('8220-7'));
+  assert.ok(ids('¿Puedo pagar en tractos una deuda con la municipalidad?').includes('92195-27'));
   assert.ok(ids('distancia a una naciente').includes('7575-33'));
 });
 test('rechaza citas inventadas', () => {

@@ -7,7 +7,7 @@ const SIN = {
   permiso: ['licencia'], basura: ['residuo'], casa: ['construccion', 'obra'], construir: ['construccion', 'licencia', 'obra'],
   construccion: ['obra', 'licencia'], multa: ['sancion', 'infraccion'], rio: ['ribera', 'quebrada', 'proteccion'],
   quebrada: ['ribera', 'rio', 'proteccion'], naciente: ['proteccion', 'manantial'], distancia: ['metro', 'horizontal', 'radio'],
-  retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'],
+  retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'], tractos: ['arreglo', 'pago', 'plazo'], cuotas: ['arreglo', 'pago', 'plazo'], abonos: ['arreglo', 'pago', 'plazo'], deuda: ['arreglo', 'moroso', 'cobro'],
   cuanto: ['porcentaje', 'monto'], paga: ['porcentaje', 'pago'], demora: ['plazo', 'silencio', 'positivo'],
   tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'], resuelve: ['silencio', 'positivo', 'plazo', 'resolucion'], responde: ['silencio', 'positivo', 'plazo'], contesta: ['silencio', 'positivo', 'plazo'],
   aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'],

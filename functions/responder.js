@@ -1,5 +1,5 @@
 // Pregunta a Gemini y comprueba cada cita antes de devolver la respuesta.
-import { normalizar } from './buscar.js';
+import { normalizar, recortar } from './buscar.js';
 
 export const MODELO = process.env.GEMINI_MODELO || 'gemini-3.5-flash-lite';
 const MAX_ARTICULO = 6000;
@@ -101,7 +101,7 @@ export async function responder({ ai, buscar, pregunta }) {
   if (!articulos.length) return { hay_base: false, respuesta: SIN_BASE, fuentes: [] };
   const contexto = articulos.map(a => {
     const corto = a.texto.length > MAX_ARTICULO;
-    return `[${a.id}] ${a.ley}, ${a.ref}, artículo ${a.articulo}${corto || a.extracto ? ' (PARCIAL)' : ''}\n${a.texto.slice(0, MAX_ARTICULO)}`;
+    return `[${a.id}] ${a.ley}, ${a.ref}, artículo ${a.articulo}${corto || a.extracto ? ' (PARCIAL)' : ''}\n${recortar(a.texto, pregunta, MAX_ARTICULO)}`;
   }).join('\n\n');
   let r;
   const hasta = Date.now() + 52000;

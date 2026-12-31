@@ -14,11 +14,31 @@ const SIN = {
   bar: ['alcoholico', 'licencia'], licor: ['alcoholico', 'licencia'], cerveza: ['alcoholico'], guaro: ['alcoholico'], cantina: ['alcoholico'],
   pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],
   acera: ['via', 'publica', 'accesibilidad', 'metro'], ancho: ['metro', 'minimo'], parque: ['verde', 'area'], deslizamiento: ['riesgo', 'emergencia'], inundacion: ['riesgo', 'emergencia'], setena: ['viabilidad', 'ambiental', 'evaluacion'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
+  expropiar: ['expropiacion', 'justiprecio'], expropian: ['expropiacion', 'justiprecio'], jurada: ['situacion', 'patrimonial', 'obligado', 'funcionario', 'declarar'],
+  informacion: ['peticion'], solicitud: ['peticion'], combustible: ['destino', 'recaudacion', 'vial', 'recurso'], gasolina: ['combustible', 'vial'],
+  distribuye: ['destino', 'girar', 'recaudacion'], silvestre: ['fauna', 'vida'], cementerio: ['fosa', 'boveda', 'nicho'], soborno: ['corrupcion', 'cohecho'],
 };
 export const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Quita plural y vocal final: naciente/nacientes, licencia/licencias
 const raiz = w => w.length > 4 ? w.replace(/s$/, '').replace(/[aeo]$/, '') : w;
 const palabras = s => (normalizar(s).match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w) && (w.length > 2 || /\d/.test(w)));
+
+const sinonimos = new Map(Object.entries(SIN).map(([k, v]) => [raiz(k), v]));
+
+// De un artículo muy largo se envía el inicio y los párrafos que tocan la pregunta
+export function recortar(texto, pregunta, max = 6000) {
+  if (texto.length <= max) return texto;
+  const ps = texto.split('\n'), base = palabras(pregunta).map(raiz);
+  const extra = base.flatMap(w => (sinonimos.get(w) || []).map(raiz));
+  const cada = ps.map(p => new Set(palabras(p).map(raiz)));
+  const peso = w => 1 / (1 + cada.filter(c => c.has(w)).length);
+  const orden = cada.map((c, i) => ({ i, p: base.filter(w => c.has(w)).reduce((n, w) => n + peso(w), 0) + extra.filter(w => c.has(w)).reduce((n, w) => n + peso(w) / 2, 0) }))
+    .sort((a, b) => b.p - a.p || a.i - b.i);
+  const van = new Set([0]); let largo = Math.min(ps[0].length, max / 3);
+  for (const { i } of orden) if (!van.has(i) && largo + ps[i].length < max) { van.add(i); largo += ps[i].length + 1; }
+  const salida = [...van].sort((a, b) => a - b), corto = i => i === 0 && ps[0].length > max / 3 ? ps[0].slice(0, max / 3) + ' …' : ps[i];
+  return van.size > 1 ? salida.map((i, n) => (n && i !== salida[n - 1] + 1 ? '…\n' : '') + corto(i)).join('\n') : texto.slice(0, max);
+}
 
 export function crearIndice(leyes) {
   const docs = leyes.flatMap(l => l.art.map(a => ({
@@ -28,7 +48,6 @@ export function crearIndice(leyes) {
     url: l.url ?? `https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=${l.id}&param3=1`, norma: l.id,
   })));
   const df = new Map();
-  const sinonimos = new Map(Object.entries(SIN).map(([k, v]) => [raiz(k), v]));
   for (const d of docs) {
     d.tf = new Map(); const ps = palabras(`${d.ley} ${d.texto}`).map(raiz); d.largo = ps.length;
     // El encabezado dice de qué trata el artículo; pesa más
@@ -41,7 +60,7 @@ export function crearIndice(leyes) {
   const base0 = docs.filter(d => d.grupo !== 'PROP'), total = base0.length;
   const medio = base0.reduce((n, d) => n + d.largo, 0) / total;
 
-  return function buscar(pregunta, k = 31) {
+  return function buscar(pregunta, k = 36) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);

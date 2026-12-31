@@ -14,13 +14,15 @@ URL = BASE + "/ResultadosNormativa/Informacion?param1={}&param3=1"
 PAUSA = 5  # segundos entre leyes, para no cargar el servidor
 LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738,
          11950, 73058, 23261, 49185, 38653, 6530, 31131, 6581,
-         26421, 56178, 80581]
+         26421, 56178, 80581, 24321, 46631, 47258, 53738, 21629, 12648, 39796, 70975, 74427]
 INVU = {86209: "Reglamento de Construcciones del INVU",
         90010: "Reglamento de Fraccionamiento y Urbanizaciones del INVU"}
 # La Ley 9017 (71630) y los reglamentos municipales vigentes de Poás
-POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817, 92160, 94914]
+POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817, 92160, 94914,
+        72952, 69363, 99413, 103851, 105775, 98683, 79156, 77527]
 DECRETOS = {53160: "Reglamento de la Ley 7600, Igualdad de Oportunidades para Personas con Discapacidad",
-            99253: "Reglamento de Evaluación, Control y Seguimiento Ambiental (SETENA)"}
+            99253: "Reglamento de Evaluación, Control y Seguimiento Ambiental (SETENA)",
+            98344: "Reglamento a la Ley General de Contratación Pública"}
 
 
 def separar(texto):

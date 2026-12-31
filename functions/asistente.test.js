@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { crearIndice } from './buscar.js';
+import { crearIndice, recortar } from './buscar.js';
 import { comprobar, responder, validarPregunta } from './responder.js';
 const buscar = crearIndice(JSON.parse(readFileSync(new URL('./leyes.json', import.meta.url), 'utf8')));
 const ids = q => buscar(q).map(a => a.id);
@@ -70,5 +70,10 @@ test('la propuesta de plan regulador va al final, rotulada y sin quitar espacio 
   const p = r.findIndex(a => a.grupo === 'PROP');
   assert.ok(p > 0 && r.slice(p).every(a => a.grupo === 'PROP' && /sin vigencia confirmada/.test(a.ref) && a.url === ''));
   assert.ok(r.some(a => a.id === '900003-61'));
-  assert.equal(buscar('naciente').filter(a => a.grupo !== 'PROP').length, 31);
+  assert.equal(buscar('naciente').filter(a => a.grupo !== 'PROP').length, 36);
+});
+test('de un artículo largo envía la parte que toca la pregunta', () => {
+  const largo = ['Definiciones.', ...Array.from({ length: 200 }, (_, i) => `Término ${i}: texto de relleno sobre asuntos generales varios.`), 'Mezanine: piso intermedio.'].join('\n');
+  const r = recortar(largo, '¿Qué es un mezanine?', 3000);
+  assert.ok(r.length <= 3300 && r.startsWith('Definiciones.') && r.includes('Mezanine: piso'));
 });

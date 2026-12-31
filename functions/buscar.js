@@ -16,6 +16,7 @@ const SIN = {
   acera: ['via', 'publica', 'accesibilidad', 'metro'], ancho: ['metro', 'minimo'], parque: ['verde', 'area'], deslizamiento: ['riesgo', 'emergencia'], inundacion: ['riesgo', 'emergencia'], setena: ['viabilidad', 'ambiental', 'evaluacion'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
   expropiar: ['expropiacion', 'justiprecio'], expropian: ['expropiacion', 'justiprecio'], jurada: ['situacion', 'patrimonial', 'obligado', 'funcionario', 'declarar'],
   informacion: ['peticion'], solicitud: ['peticion'], combustible: ['destino', 'recaudacion', 'vial', 'recurso'], gasolina: ['combustible', 'vial'],
+  autonomia: ['autonoma', 'corporacion', 'gobierno', 'local'], demandar: ['incoar', 'contencioso', 'administrativo', 'maximo'], demanda: ['incoar', 'contencioso'],
   distribuye: ['destino', 'girar', 'recaudacion'], silvestre: ['fauna', 'vida'], cementerio: ['fosa', 'boveda', 'nicho'], soborno: ['corrupcion', 'cohecho'],
 };
 export const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -40,6 +41,9 @@ export function recortar(texto, pregunta, max = 6000) {
   return van.size > 1 ? salida.map((i, n) => (n && i !== salida[n - 1] + 1 ? '…\n' : '') + corto(i)).join('\n') : texto.slice(0, max);
 }
 
+// La propuesta de plan regulador solo entra si la pregunta trata de zonificación, construcción o el plan mismo
+const URBANO = /plan(es)? regulador|propuesta|zonific|\bzona (de |para |mixta|comercial|industrial|agr|resid|turis|public)|us[oa]s? (de|del) suelo|constru|edific|\bobras?\b|\blotes?\b|fraccion|segreg|urbaniza|condomini|\bretiros?\b|cobertura|\bpisos?\b|densidad|demol|remodel|ampliar (mi|la|una) casa|derecho de via|calles? nuevas?|vialidad|mapa oficial|renovacion urbana/;
+
 export function crearIndice(leyes) {
   const docs = leyes.flatMap(l => l.art.map(a => ({
     id: `${l.clave || l.num}-${a[0]}`.replace(/\s+/g, '_'), ley: l.nombre, num: l.num,
@@ -60,7 +64,7 @@ export function crearIndice(leyes) {
   const base0 = docs.filter(d => d.grupo !== 'PROP'), total = base0.length;
   const medio = base0.reduce((n, d) => n + d.largo, 0) / total;
 
-  return function buscar(pregunta, k = 36) {
+  return function buscar(pregunta, k = 40, todo = false) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
@@ -87,7 +91,7 @@ export function crearIndice(leyes) {
     const cupo = { 'Poás': Math.round(k * 0.3), REG: Math.round(k * 0.26) }, usados = {};
     cupo[''] = k - cupo['Poás'] - cupo.REG;
     // La propuesta de plan regulador va aparte y al final: no le quita espacio a lo vigente
-    cupo.PROP = Math.round(k * (base.includes('regulador') || base.includes('propuesta') ? 0.33 : 0.16));
+    cupo.PROP = !todo && !URBANO.test(normalizar(pregunta)) ? 0 : Math.round(k * (base.includes('regulador') || base.includes('propuesta') ? 0.33 : 0.16));
     // Dentro de los reglamentos, ninguno acapara el espacio de su grupo
     const elegidos = orden.filter(({ d }) => {
       const g = d.grupo in cupo ? d.grupo : '', norma = `n${d.norma}`;

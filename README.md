@@ -20,7 +20,7 @@ Requiere Node 22 o superior.
 
 ## Actualizar las leyes
 
-El proyecto ya trae 56 normas completas: 30 leyes nacionales, 5 reglamentos nacionales, la ley de patentes de Poás y 20 reglamentos de Poás (5.542 artículos, consultadas el 30 de diciembre de 2026). Aparte incluye la propuesta de plan regulador de Poás: 6 reglamentos, 736 artículos, tomados de los PDF municipales de abril de 2026. **No consta que esté aprobada ni publicada en La Gaceta**; la app la rotula como propuesta. Está en `propuesta.json`, y `actualizar-leyes.mjs` la agrega siempre. Para reemplazarlas por una versión nueva, desde la carpeta principal:
+El proyecto ya trae 70 normas: la Constitución, 36 leyes nacionales, 12 reglamentos nacionales, la ley de patentes de Poás y 20 reglamentos de Poás (6.784 artículos, consultadas el 30 de diciembre de 2026). De la Ley 9635 no se incluyen los textos del IVA ni de Renta. Aparte incluye la propuesta de plan regulador de Poás: 6 reglamentos, 736 artículos, tomados de los PDF municipales de abril de 2026. **No consta que esté aprobada ni publicada en La Gaceta**; la app la rotula como propuesta. Está en `propuesta.json`, y `actualizar-leyes.mjs` la agrega siempre. Para reemplazarlas por una versión nueva, desde la carpeta principal:
 
     node actualizar-leyes.mjs C:\Users\TU_USUARIO\Downloads\leyes.json
 

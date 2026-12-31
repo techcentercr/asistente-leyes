@@ -70,10 +70,15 @@ test('la propuesta de plan regulador va al final, rotulada y sin quitar espacio 
   const p = r.findIndex(a => a.grupo === 'PROP');
   assert.ok(p > 0 && r.slice(p).every(a => a.grupo === 'PROP' && /sin vigencia confirmada/.test(a.ref) && a.url === ''));
   assert.ok(r.some(a => a.id === '900003-61'));
-  assert.equal(buscar('naciente').filter(a => a.grupo !== 'PROP').length, 36);
+  assert.equal(buscar('naciente').filter(a => a.grupo !== 'PROP').length, 40);
 });
 test('de un artículo largo envía la parte que toca la pregunta', () => {
   const largo = ['Definiciones.', ...Array.from({ length: 200 }, (_, i) => `Término ${i}: texto de relleno sobre asuntos generales varios.`), 'Mezanine: piso intermedio.'].join('\n');
   const r = recortar(largo, '¿Qué es un mezanine?', 3000);
   assert.ok(r.length <= 3300 && r.startsWith('Definiciones.') && r.includes('Mezanine: piso'));
+});
+test('la propuesta solo entra en preguntas de zonificación, construcción o plan regulador', () => {
+  const hay = q => buscar(q).some(a => a.grupo === 'PROP');
+  for (const q of ['¿Qué lote mínimo pide la zona agropecuaria?', '¿Necesito permiso para construir una casa?', '¿Qué dice el plan regulador sobre calles?']) assert.ok(hay(q), q);
+  for (const q of ['¿Cómo se distribuye el impuesto a los combustibles entre las municipalidades?', '¿Quién nombra al auditor interno?', '¿Puedo pagar en tractos una deuda?']) assert.ok(!hay(q), q);
 });

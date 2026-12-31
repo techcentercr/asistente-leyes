@@ -12,7 +12,8 @@ from urllib.robotparser import RobotFileParser
 BASE = "https://sinalevi.go.cr"
 URL = BASE + "/ResultadosNormativa/Informacion?param1={}&param3=1"
 PAUSA = 5  # segundos entre leyes, para no cargar el servidor
-LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738]
+LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738,
+         11950, 73058, 23261, 49185, 38653]
 
 
 def separar(texto):
@@ -21,7 +22,7 @@ def separar(texto):
     arts = []
     for cuerpo, numero in zip(partes[0::2], partes[1::2]):
         # Descarta títulos y capítulos anteriores al encabezado del artículo
-        ini = re.search(r"^\s*(art[ií]culos?|transitorio)\b", cuerpo, flags=re.M | re.I)
+        ini = re.search(r"^\s*([\"“]?art[ií]culos?\s+(?:\d|[uú]nico)|transitorio\b)", cuerpo, flags=re.M | re.I)
         if ini:
             cuerpo = cuerpo[ini.start():]
         cuerpo = re.sub(r"^\s*art[ií]culos?\s+\d+\s*(?:bis|ter|quater)?\s*[°ºo]?\s*[.\-—–\s]*", "",
@@ -29,7 +30,7 @@ def separar(texto):
         lineas = [re.sub(r"\s+", " ", l).strip() for l in cuerpo.splitlines()]
         parrafos = []
         for l in filter(None, lineas):
-            nuevo = re.match(r"^(\(|[a-zñ]{1,2}\)|\d+[).])", l, re.I)
+            nuevo = re.match(r"^(\(|[a-zñ]{1,2}\)|\d+[).]|[IVX]+[.)-])", l, re.I)
             # Las leyes viejas vienen cortadas por renglón: se vuelven a unir
             if parrafos and not nuevo and not re.search(r"[.:;)]$", parrafos[-1]):
                 parrafos[-1] += " " + l

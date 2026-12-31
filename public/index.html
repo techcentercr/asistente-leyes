@@ -85,7 +85,7 @@ footer summary{cursor:pointer;color:#fff;min-height:44px;display:flex;align-item
 <script>
 {
 const U='https://sinalevi.go.cr/ResultadosNormativa/Informacion?param3=1&param1=';
-const TEMAS=['Uso de suelo','Plan regulador','Construcción','Patentes','Trámites','Impuestos','Residuos','Agua y ambiente','Gobierno local'];
+const TEMAS=['Uso de suelo','Plan regulador','Construcción','Patentes','Trámites','Impuestos','Residuos','Agua y ambiente','Gobierno local','Calles y accesibilidad'];
 // art: [número, temas (índices), texto, extracto?]  | párrafos separados por \n
 const MODO='api'; // 'claude' en la página de Claude; 'api' con el servidor propio
 // GitHub Pages solo sirve archivos: ahí no hay servidor para la IA y la caja funciona como buscador
@@ -136,7 +136,7 @@ const BASE=[
 {id:13231,num:'6227',nombre:'Ley General de la Administración Pública',art:[]},
 {id:94469,num:'9986',nombre:'Ley General de Contratación Pública',art:[]},
 {id:27738,num:'7554',nombre:'Ley Orgánica del Ambiente',art:[]}];
-const DESC={7794:'Organización, alcaldía, concejo, patentes y recursos',4240:'Planes reguladores, zonificación y uso de suelo',833:'Licencias de obra, vía pública y rótulos',8220:'Requisitos, plazos y silencio positivo',7509:'Tarifa, declaración y exenciones del impuesto',8839:'Obligaciones municipales, plan de residuos y sanciones',7575:'Áreas de protección, nacientes, ríos y tala',6227:'Actos, procedimiento y responsabilidad pública',9986:'Licitaciones, garantías y recursos',7554:'Impacto ambiental, agua, suelo y aire'};
+const DESC={7794:'Organización, alcaldía, concejo, patentes y recursos',4240:'Planes reguladores, zonificación y uso de suelo',833:'Licencias de obra, vía pública y rótulos',8220:'Requisitos, plazos y silencio positivo',7509:'Tarifa, declaración y exenciones del impuesto',8839:'Obligaciones municipales, plan de residuos y sanciones',7575:'Áreas de protección, nacientes, ríos y tala',6227:'Actos, procedimiento y responsabilidad pública',9986:'Licitaciones, garantías y recursos',7554:'Impacto ambiental, agua, suelo y aire',276:'Dominio público, concesiones, pozos y cauces',9047:'Licencias, horarios, distancias y sanciones',7600:'Accesibilidad en obras, servicios y trámites',8292:'Controles, auditoría interna y responsabilidades',5060:'Red vial cantonal, derecho de vía y cierres'};
 const EJ=['¿Puedo abrir una soda sin certificado de uso de suelo?','¿Qué pasa si la municipalidad no resuelve mi permiso a tiempo?','¿A cuántos metros de una naciente se puede construir?','¿Cada cuánto debo declarar mi propiedad?'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nor=s=>[...String(s)].map(c=>{const d=c.normalize('NFD')[0].toLowerCase();return d.length===c.length?d:c}).join('');
@@ -145,7 +145,7 @@ const SIN={negocio:['comercial','patente'],local:['comercial'],permiso:['licenci
 const get=(k)=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const valid=d=>Array.isArray(d)&&d.length&&d.every(l=>/^\d+$/.test(l.id)&&l.nombre&&Array.isArray(l.art)&&l.art.every(a=>Array.isArray(a)&&typeof a[2]==='string'));
 // Temas por palabras clave para artículos que no están clasificados a mano
-const REG=[/us[oa]s? (de(l)? )?(suelo|la tierra|terreno)|zonificaci|certificado(s)? de uso|uso conforme/,/plan(es)? regulador|planificacion urbana|ordenamiento (urbano|territorial)/,/construcci|edificaci|urbanizaci|fraccionamiento|demolici|edificio/,/patente|licencias? (municipal|comercial)|actividad(es)? lucrativa|establecimientos? (comercial|industrial)/,/tramite|requisito|silencio positivo|ventanilla|plazo de resolucion/,/impuesto|tributo|tasas?\b|contribuyente|exonera|bienes inmuebles/,/residuo|basura|desecho|reciclaj/,/\baguas?\b|naciente|acuifero|ambient|bosque|forestal|recurso hidrico/,/\bconcejo|\balcald|regidor|sindico|vicealcald/];
+const REG=[/us[oa]s? (de(l)? )?(suelo|la tierra|terreno)|zonificaci|certificado(s)? de uso|uso conforme/,/plan(es)? regulador|planificacion urbana|ordenamiento (urbano|territorial)/,/construcci|edificaci|urbanizaci|fraccionamiento|demolici|edificio/,/patente|licencias? (municipal|comercial)|actividad(es)? lucrativa|establecimientos? (comercial|industrial)/,/tramite|requisito|silencio positivo|ventanilla|plazo de resolucion/,/impuesto|tributo|tasas?\b|contribuyente|exonera|bienes inmuebles/,/residuo|basura|desecho|reciclaj/,/\baguas?\b|naciente|acuifero|ambient|bosque|forestal|recurso hidrico/,/\bconcejo|\balcald|regidor|sindico|vicealcald/,/camino|carretera|derecho de via|accesibilidad|discapacidad|\bacera/];
 const temasDe=x=>{const k=nor(x);return REG.flatMap((r,i)=>r.test(k)?[i]:[])};
 let DEF=BASE,L=BASE,A=[],tema=-1,lim=20;
 function load(){A=L.flatMap(l=>l.art.map(a=>({l,n:a[0],t:a[1]||[],x:a[2],e:a[3],k:nor(a[2]+' '+l.nombre+' '+(a[1]||[]).map(i=>TEMAS[i]).join(' '))})));
@@ -201,7 +201,10 @@ const SIN = {
   retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'],
   cuanto: ['porcentaje', 'monto'], paga: ['porcentaje', 'pago'], demora: ['plazo', 'silencio', 'positivo'],
   tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'],
-  aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'], licitacion: ['reducida', 'menor', 'mayor'],
+  aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'],
+  bar: ['alcoholico', 'licencia'], licor: ['alcoholico', 'licencia'], cerveza: ['alcoholico'], guaro: ['alcoholico'], cantina: ['alcoholico'],
+  pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],
+  acera: ['via', 'publica', 'accesibilidad'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
 };
 const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Quita plural y vocal final: naciente/nacientes, licencia/licencias

@@ -9,7 +9,10 @@ const SIN = {
   retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'],
   cuanto: ['porcentaje', 'monto'], paga: ['porcentaje', 'pago'], demora: ['plazo', 'silencio', 'positivo'],
   tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'],
-  aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'], licitacion: ['reducida', 'menor', 'mayor'],
+  aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'],
+  bar: ['alcoholico', 'licencia'], licor: ['alcoholico', 'licencia'], cerveza: ['alcoholico'], guaro: ['alcoholico'], cantina: ['alcoholico'],
+  pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],
+  acera: ['via', 'publica', 'accesibilidad'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
 };
 export const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Quita plural y vocal final: naciente/nacientes, licencia/licencias

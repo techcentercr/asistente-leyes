@@ -20,7 +20,8 @@ INVU = {86209: "Reglamento de Construcciones del INVU",
         90010: "Reglamento de Fraccionamiento y Urbanizaciones del INVU"}
 # La Ley 9017 (71630) y los reglamentos municipales vigentes de Poás
 POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817, 92160, 94914,
-        72952, 69363, 99413, 103851, 105775, 98683, 79156, 77527]
+        72952, 69363, 99413, 103851, 105775, 98683, 79156, 77527,
+        51859, 81771, 61199, 92518, 98347, 81461, 103683, 101350]
 DECRETOS = {53160: "Reglamento de la Ley 7600, Igualdad de Oportunidades para Personas con Discapacidad",
             99253: "Reglamento de Evaluación, Control y Seguimiento Ambiental (SETENA)",
             98344: "Reglamento a la Ley General de Contratación Pública",

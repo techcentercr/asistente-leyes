@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     console.error('Fallo al responder', e?.status, e?.message);
     const error = e?.status === 429 ? 'Se alcanzó el límite de Gemini. Probá más tarde.'
       : [400, 401, 403].includes(e?.status) ? 'Gemini rechazó la solicitud. Revisá que la clave sea válida.'
+      : e?.status >= 500 ? 'Gemini está saturado en este momento. Intentá de nuevo en un minuto.'
       : 'El asistente no está disponible en este momento. El buscador sigue funcionando.';
     return res.status(502).json({ error });
   }

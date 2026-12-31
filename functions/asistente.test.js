@@ -35,3 +35,14 @@ test('acepta variantes de formato en las citas', () => {
   const r = comprobar({ hay_base: false, respuesta: 'Falta el reglamento.' }, arts);
   assert.equal(r.motivo, 'sin_base'); assert.match(r.respuesta, /Falta el reglamento/);
 });
+test('acepta incisos y rechaza artículos no enviados', () => {
+  const arts = buscar('¿A qué distancia de una escuela puede estar un bar?');
+  for (const c of ['9047-9 inciso a)', '9047-9, inciso a', '9047-9.a', '9047-9 a)'])
+    assert.equal(comprobar({ hay_base: true, respuesta: `Son 400 metros [${c}].` }, arts).fuentes[0]?.id, '9047-9', c);
+  for (const c of ['9047-99 inciso a)', '9047-999', '9999-9 a)'])
+    assert.equal(comprobar({ hay_base: true, respuesta: `Son 400 metros [${c}].` }, arts).hay_base, false, c);
+});
+test('reintenta cuando Gemini está saturado', async () => {
+  let n = 0; const ai = { models: { generateContent: async () => { if (++n < 2) throw Object.assign(new Error('x'), { status: 503 }); return { text: '{"hay_base":true,"respuesta":"Sí [833-74].","citas":[]}' }; } } };
+  assert.equal((await responder({ ai, buscar, pregunta: 'licencia de construcción' })).hay_base, true); assert.equal(n, 2);
+});

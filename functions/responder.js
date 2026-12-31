@@ -33,28 +33,43 @@ const SIN_VERIFICAR = 'El asistente respondió, pero no pude comprobar sus citas
 // motivo: 'sin_base' = la IA dice que no alcanza; 'cita' o 'formato' = la respuesta no pasó el control
 export function comprobar(r, articulos) {
   const porId = new Map(articulos.map(a => [normalizar(a.id), a]));
-  const no = (motivo, respuesta = SIN_VERIFICAR) => ({ hay_base: false, respuesta, fuentes: [], motivo });
+  const no = (motivo, respuesta = SIN_VERIFICAR, detalle = '') => ({ hay_base: false, respuesta, fuentes: [], motivo, detalle });
+  // [9047-9 inciso a)] es el artículo 9047-9: se acepta solo si ese artículo se envió
+  const buscarId = id => porId.get(id) || porId.get(id.match(/^\d+-\d+(?:_(?:bis|ter|quater|transitorio)(?![a-z]))*/)?.[0]);
   if (!r || typeof r.respuesta !== 'string') return no('formato');
   // Un artículo nombrado en el texto debe ser uno enviado o aparecer dentro de uno
   const contexto = normalizar(articulos.map(a => `articulo ${a.articulo} ${a.texto}`).join('\n'));
   const ajeno = [...normalizar(r.respuesta).matchAll(/articulos?\s+(\d+)/g)]
-    .some(m => !new RegExp(`articulos?\\s+${m[1]}\\b`).test(contexto));
+    .find(m => !new RegExp(`articulos?\\s+${m[1]}\\b`).test(contexto));
   if (r.hay_base !== true && r.hay_base !== 'true')
     return no('sin_base', SIN_BASE + (r.respuesta && !ajeno ? `\n\nLo que indicó el asistente: ${r.respuesta.replace(/\s*\[[^\]]*\]/g, '')}` : ''));
-  if (ajeno) return no('cita');
+  if (ajeno) return no('cita', undefined, ajeno[0]);
   // Acepta [4240-28], [4240-28, 4240-29] y [Ley 4240-28]; un identificador no enviado invalida la respuesta
   const marcas = [];
-  let invalida = false;
+  let invalida = '';
   const respuesta = r.respuesta.replace(/\[([^\]]*\d[^\]]*)\]/g, (todo, dentro) => {
     const ids = dentro.split(/[,;]|\sy\s/).map(x => normalizar(x).replace(/^\s*(ley\s*)?/, '').trim().replace(/\s+/g, '_')).filter(Boolean);
     return ids.map(id => {
-      const a = porId.get(id);
-      if (!a) { invalida = true; return ''; }
+      const a = buscarId(id);
+      if (!a) {
+        // Un inciso suelto, como en [9047-9, inciso a], acompaña a la cita anterior
+        if (marcas.length && /^(incisos?_?)?[a-z]?\)?$/.test(id)) return '';
+        invalida = id; return '';
+      }
       marcas.push(a); return `[${a.id}]`;
-    }).join(' ');
+    }).filter(Boolean).join(' ');
   });
-  if (invalida || !marcas.length) return no('cita');
+  if (invalida || !marcas.length) return no('cita', undefined, invalida || 'sin citas');
   return { hay_base: true, respuesta, fuentes: [...new Set(marcas)], motivo: '' };
+}
+
+// Gemini a veces responde 500 o 503 por saturación: se reintenta dos veces con pausa
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+async function pedir(ai, solicitud) {
+  for (let n = 0; ; n++) {
+    try { return await ai.models.generateContent(solicitud); }
+    catch (e) { if (n >= 2 || ![500, 502, 503, 504].includes(e?.status)) throw e; await espera(800 * (n + 1)); }
+  }
 }
 
 export async function responder({ ai, buscar, pregunta }) {
@@ -67,7 +82,7 @@ export async function responder({ ai, buscar, pregunta }) {
   let r;
   // Si la respuesta no pasa el control, se pide una sola vez más
   for (let intento = 0; intento < 2; intento++) {
-    const res = await ai.models.generateContent({
+    const res = await pedir(ai, {
       model: MODELO,
       contents: `ARTÍCULOS\n\n${contexto}\n\nPREGUNTA\n${pregunta}${intento ? AVISO : ''}`,
       config: {

@@ -17,7 +17,7 @@ test('rechaza citas inventadas', () => {
   const ok = { hay_base: true, respuesta: 'Se ocupa certificado [4240-28].', citas: ['4240-28'] };
   assert.equal(comprobar(ok, arts).fuentes[0].id, '4240-28');
   for (const malo of [
-    { ...ok, respuesta: 'Dice algo [9999-1].' }, { ...ok, respuesta: 'Mezcla [4240-28, 9999-1].' }, { ...ok, respuesta: 'Sin cita.' },
+    { ...ok, respuesta: 'Dice algo [9999-1].' }, { ...ok, respuesta: 'Mezcla [4240-28, 9999-1].' }, { ...ok, respuesta: 'Sin cita.', citas: [] }, { ...ok, respuesta: 'Sin cita.', citas: ['4240-28', '9999-1'] },
     { ...ok, respuesta: 'Según el artículo 777 [4240-28].' }, { ...ok, hay_base: false }, null, {},
   ]) assert.equal(comprobar(malo, arts).hay_base, false);
 });
@@ -45,4 +45,8 @@ test('acepta incisos y rechaza artículos no enviados', () => {
 test('reintenta cuando Gemini está saturado', async () => {
   let n = 0; const ai = { models: { generateContent: async () => { if (++n < 2) throw Object.assign(new Error('x'), { status: 503 }); return { text: '{"hay_base":true,"respuesta":"Sí [833-74].","citas":[]}' }; } } };
   assert.equal((await responder({ ai, buscar, pregunta: 'licencia de construcción' })).hay_base, true); assert.equal(n, 2);
+});
+test('usa la lista de citas cuando el texto no las trae', () => {
+  const r = comprobar({ hay_base: true, respuesta: 'Se ocupa certificado.', citas: ['[4240-28]'] }, buscar('certificado de uso de suelo'));
+  assert.equal(r.respuesta, 'Se ocupa certificado. [4240-28]'); assert.equal(r.fuentes.length, 1);
 });

@@ -47,7 +47,7 @@ export function comprobar(r, articulos) {
   // Acepta [4240-28], [4240-28, 4240-29] y [Ley 4240-28]; un identificador no enviado invalida la respuesta
   const marcas = [];
   let invalida = '';
-  const respuesta = r.respuesta.replace(/\[([^\]]*\d[^\]]*)\]/g, (todo, dentro) => {
+  let respuesta = r.respuesta.replace(/\[([^\]]*\d[^\]]*)\]/g, (todo, dentro) => {
     const ids = dentro.split(/[,;]|\sy\s/).map(x => normalizar(x).replace(/^\s*(ley\s*)?/, '').trim().replace(/\s+/g, '_')).filter(Boolean);
     return ids.map(id => {
       const a = buscarId(id);
@@ -59,6 +59,11 @@ export function comprobar(r, articulos) {
       marcas.push(a); return `[${a.id}]`;
     }).filter(Boolean).join(' ');
   });
+  // Si no citó dentro del texto pero sí en la lista, y todas son válidas, se agregan al final
+  if (!invalida && !marcas.length && Array.isArray(r.citas) && r.citas.length) {
+    const deLista = r.citas.map(c => buscarId(normalizar(c).replace(/[\[\]]/g, '').trim().replace(/\s+/g, '_')));
+    if (deLista.every(Boolean)) { marcas.push(...new Set(deLista)); respuesta = `${respuesta.trim()} ${marcas.map(a => `[${a.id}]`).join(' ')}`; }
+  }
   if (invalida || !marcas.length) return no('cita', undefined, invalida || 'sin citas');
   return { hay_base: true, respuesta, fuentes: [...new Set(marcas)], motivo: '' };
 }

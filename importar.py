@@ -13,16 +13,23 @@ BASE = "https://sinalevi.go.cr"
 URL = BASE + "/ResultadosNormativa/Informacion?param1={}&param3=1"
 PAUSA = 5  # segundos entre leyes, para no cargar el servidor
 LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738,
-         11950, 73058, 23261, 49185, 38653]
+         11950, 73058, 23261, 49185, 38653, 6530, 31131, 6581]
+INVU = {86209: "Reglamento de Construcciones del INVU",
+        90010: "Reglamento de Fraccionamiento y Urbanizaciones del INVU"}
+# La Ley 9017 (71630) y los reglamentos municipales vigentes de Poás
+POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817]
 
 
 def separar(texto):
     """El sitio cierra cada artículo con un enlace 'Ficha Artículo N'."""
     partes = re.split(r"^\s*Ficha Art[ií]culo\s+(.+?)\s*$", texto, flags=re.M | re.I)
     arts = []
-    for cuerpo, numero in zip(partes[0::2], partes[1::2]):
+    for i, (cuerpo, numero) in enumerate(zip(partes[0::2], partes[1::2])):
         # Descarta títulos y capítulos anteriores al encabezado del artículo
         ini = re.search(r"^\s*([\"“]?art[ií]culos?\s+(?:\d|[uú]nico)|transitorio\b)", cuerpo, flags=re.M | re.I)
+        if i == 0:  # Antes del artículo 1 puede haber considerandos que citan otros artículos
+            todos = list(re.finditer(r"^\s*[\"“]?art[ií]culos?\s+(?:1(?!\d)|[uú]nico|primero|I\b)", cuerpo, flags=re.M | re.I))
+            ini = todos[-1] if todos else ini
         if ini:
             cuerpo = cuerpo[ini.start():]
         cuerpo = re.sub(r"^\s*art[ií]culos?\s+\d+\s*(?:bis|ter|quater)?\s*[°ºo]?\s*[.\-—–\s]*", "",
@@ -49,14 +56,22 @@ def leer(page, id_):
     titulos = [t.strip() for t in page.locator("main h1").all_inner_texts() if t.strip()]
     version = re.search(r"Versión de la Norma:\s*(\d+ de \d+)", texto)
     numero = re.search(r"\d+", titulos[0])
-    return {"id": id_, "num": numero.group() if numero else "", "nombre": titulos[1],
+    extra = {}
+    if id_ in INVU:
+        extra = {"clave": str(id_), "ref": "Reglamento del INVU", "grupo": "INVU"}
+    elif id_ in POAS:
+        extra = {"grupo": "Poás"}
+        if not titulos[0].startswith("Ley"):
+            extra.update(clave=str(id_), ref="Reglamento de Poás")
+    return {**extra, "id": id_, "num": numero.group() if numero else "",
+            "nombre": INVU.get(id_, re.sub(r"\s+", " ", titulos[1])),
             "version": version.group(1) if version else "",
             "consultado": time.strftime("%Y-%m-%d"), "art": separar(texto)}
 
 
 def main():
     from playwright.sync_api import sync_playwright
-    ids = [int(a) for a in sys.argv[1:]] or LEYES
+    ids = [int(a) for a in sys.argv[1:]] or POAS + LEYES + list(INVU)
     robots = RobotFileParser(BASE + "/robots.txt")
     robots.read()
     if not robots.can_fetch("*", URL.format(ids[0])):

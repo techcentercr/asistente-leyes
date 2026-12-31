@@ -22,7 +22,8 @@ const palabras = s => (normalizar(s).match(/[a-z0-9]+/g) || []).filter(w => !STO
 
 export function crearIndice(leyes) {
   const docs = leyes.flatMap(l => l.art.map(a => ({
-    id: `${l.num}-${a[0]}`.replace(/\s+/g, '_'), ley: l.nombre, num: l.num, version: l.version || '',
+    id: `${l.clave || l.num}-${a[0]}`.replace(/\s+/g, '_'), ley: l.nombre, num: l.num,
+    ref: l.ref || `Ley ${l.num}`, grupo: l.grupo || '', version: l.version || '',
     articulo: a[0], texto: a[2], extracto: Boolean(a[3]),
     url: `https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=${l.id}&param3=1`,
   })));
@@ -31,29 +32,39 @@ export function crearIndice(leyes) {
   for (const d of docs) {
     d.tf = new Map(); const ps = palabras(`${d.ley} ${d.texto}`).map(raiz); d.largo = ps.length;
     // El encabezado dice de qué trata el artículo; pesa más
+    d.titulo = new Set(palabras(d.ley).map(raiz));
     d.inicio = new Set(palabras(d.texto.slice(0, 160)).map(raiz));
     for (const p of ps) d.tf.set(p, (d.tf.get(p) || 0) + 1);
     for (const p of d.tf.keys()) df.set(p, (df.get(p) || 0) + 1);
   }
   const medio = docs.reduce((n, d) => n + d.largo, 0) / docs.length;
 
-  return function buscar(pregunta, k = 16) {
+  return function buscar(pregunta, k = 26) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
     const pedido = normalizar(pregunta).match(/art(?:iculo|\.)?\s*(\d+)/)?.[1];
-    return docs.map(d => {
+    const orden = docs.map(d => {
       let p = 0;
       for (const [t, w] of pesos) {
         const f = d.tf.get(t); if (!f) continue;
         const idf = Math.log(1 + (docs.length - df.get(t) + 0.5) / (df.get(t) + 0.5));
         p += w * idf * f * 2.2 / (f + 1.2 * (0.55 + 0.45 * d.largo / medio)) * (d.inicio.has(t) ? 1.5 : 1);
       }
+      // La ley que trata del tema por su nombre pesa más: Construcciones para una obra
+      if ([...pesos.keys()].some(t => d.titulo.has(t) && !['ley', 'general', 'reglamento', 'municipal', 'municipalidad', 'poa', 'canton'].includes(t))) p *= 1.3;
       if (pedido && d.articulo.split(' ')[0] === pedido) p += 6;
-      if (base.includes(d.num)) p += 4;
+      if (d.ref.startsWith('Ley') && base.includes(d.num)) p += 4;
+      // Lo que rige en el cantón pesa un poco más; mucho más si la pregunta lo nombra
+      if (d.grupo === 'Poás') p *= base.includes('poas') ? 1.4 : 1.1;
       if (/transitorio/i.test(d.articulo) && !/transitorio/i.test(pregunta)) p *= 0.5;
       return { d, p };
-    }).filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, k)
-      .map(({ d: { tf, largo, inicio, ...d } }) => d);
+    }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+    // Cada grupo tiene su espacio, para que un reglamento largo no desplace a la ley que lo respalda
+    const cupo = { 'Poás': Math.round(k * 0.3), INVU: Math.round(k * 0.15) }, usados = {};
+    cupo[''] = k - cupo['Poás'] - cupo.INVU;
+    const elegidos = orden.filter(({ d }) => { const g = d.grupo in cupo ? d.grupo : ''; usados[g] = (usados[g] || 0) + 1; return usados[g] <= cupo[g]; });
+    return elegidos
+      .map(({ d: { tf, largo, inicio, titulo, ...d } }) => d);
   };
 }

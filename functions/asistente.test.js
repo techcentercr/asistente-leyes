@@ -51,3 +51,9 @@ test('usa la lista de citas cuando el texto no las trae', () => {
   const r = comprobar({ hay_base: true, respuesta: 'Se ocupa certificado.', citas: ['[4240-28]'] }, buscar('certificado de uso de suelo'));
   assert.equal(r.respuesta, 'Se ocupa certificado. [4240-28]'); assert.equal(r.fuentes.length, 1);
 });
+test('separa las normas de Poás y del INVU sin perder la ley nacional', () => {
+  const r = buscar('¿Necesito permiso para construir una casa?');
+  assert.ok(r.some(a => a.grupo === 'Poás') && r.some(a => a.grupo === 'INVU') && r.some(a => a.id === '833-74'));
+  assert.equal(r.find(a => a.grupo === 'INVU').ref, 'Reglamento del INVU');
+  assert.ok(ids('¿Se puede construir cerca de una naciente en Poás?').some(i => i.startsWith('71269-')));
+});

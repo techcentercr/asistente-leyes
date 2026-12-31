@@ -20,7 +20,7 @@ Requiere Node 22 o superior.
 
 ## Actualizar las leyes
 
-El proyecto ya trae las 15 leyes completas (1.715 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
+El proyecto ya trae 31 normas completas: 18 leyes nacionales, 2 reglamentos del INVU, la ley de patentes de Poás y 10 reglamentos de Poás (3.554 artículos, consultadas el 30 de diciembre de 2026). Para reemplazarlas por una versión nueva, desde la carpeta principal:
 
     node actualizar-leyes.mjs C:\Users\TU_USUARIO\Downloads\leyes.json
 

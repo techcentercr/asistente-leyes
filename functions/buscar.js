@@ -9,7 +9,7 @@ const SIN = {
   quebrada: ['ribera', 'rio', 'proteccion'], naciente: ['proteccion', 'manantial'], distancia: ['metro', 'horizontal', 'radio'],
   retiro: ['metro', 'horizontal', 'franja'], lote: ['fraccionamiento'], alcaldesa: ['alcalde'], cobrar: ['impuesto', 'tasa'],
   cuanto: ['porcentaje', 'monto'], paga: ['porcentaje', 'pago'], demora: ['plazo', 'silencio', 'positivo'],
-  tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'],
+  tardar: ['plazo', 'silencio', 'positivo'], tarda: ['plazo', 'silencio', 'positivo'], resolver: ['resolucion'], resuelve: ['silencio', 'positivo', 'plazo', 'resolucion'], responde: ['silencio', 'positivo', 'plazo'], contesta: ['silencio', 'positivo', 'plazo'],
   aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'],
   bar: ['alcoholico', 'licencia'], licor: ['alcoholico', 'licencia'], cerveza: ['alcoholico'], guaro: ['alcoholico'], cantina: ['alcoholico'],
   pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],

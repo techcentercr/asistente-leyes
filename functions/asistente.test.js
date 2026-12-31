@@ -9,6 +9,7 @@ const ids = q => buscar(q).map(a => a.id);
 test('encuentra los artículos esperados', () => {
   assert.ok(ids('¿Puedo abrir una soda sin uso de suelo?').includes('4240-29'));
   assert.ok(ids('¿Necesito permiso para construir una casa?').includes('833-74'));
+  for (const q of ['¿Qué pasa si la municipalidad no resuelve mi permiso a tiempo?', 'la muni no me responde']) assert.ok(ids(q).includes('8220-7'), q);
   assert.ok(ids('¿Qué pasa si la municipalidad tarda en resolver?').includes('8220-7'));
   assert.ok(ids('distancia a una naciente').includes('7575-33'));
 });

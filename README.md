@@ -61,3 +61,7 @@ No subás `.env.local` a GitHub. Es una herramienta informativa: no sustituye as
 ## Guías, comentarios y conexiones
 
 `public/extras.json` trae las preguntas frecuentes, guías, glosario, comentarios del IFAM (febrero de 2024) y pronunciamientos de la Procuraduría que vienen del repositorio `cogidomunicipal`, más las menciones entre artículos de todas las normas. Es opcional: si falta, la página funciona sin esa sección. Las citas al Código Municipal hechas antes de abril de 2018 a artículos del 62 en adelante no se enlazan, porque la Ley 9542 corrió la numeración.
+
+## Página completa del Código Municipal
+
+`public/codigo/` es una copia del sitio `cogidomunicipal` (guías, conexiones, notas, comparar, voz). Solo se le agregó el botón "Todas las leyes". Si se cambia el original, hay que volver a copiarlo.

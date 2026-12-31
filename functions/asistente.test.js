@@ -12,6 +12,7 @@ test('encuentra los artículos esperados', () => {
   for (const q of ['¿Qué pasa si la municipalidad no resuelve mi permiso a tiempo?', 'la muni no me responde']) assert.ok(ids(q).includes('8220-7'), q);
   assert.ok(ids('¿Qué pasa si la municipalidad tarda en resolver?').includes('8220-7'));
   assert.ok(ids('¿Puedo pagar en tractos una deuda con la municipalidad?').includes('92195-27'));
+  assert.ok(ids('¿Qué ancho debe tener la acera frente a mi casa?').includes('53160-125'));
   assert.ok(ids('distancia a una naciente').includes('7575-33'));
 });
 test('rechaza citas inventadas', () => {
@@ -54,8 +55,8 @@ test('usa la lista de citas cuando el texto no las trae', () => {
 });
 test('separa las normas de Poás y del INVU sin perder la ley nacional', () => {
   const r = buscar('¿Necesito permiso para construir una casa?');
-  assert.ok(r.some(a => a.grupo === 'Poás') && r.some(a => a.grupo === 'INVU') && r.some(a => a.id === '833-74'));
-  assert.equal(r.find(a => a.grupo === 'INVU').ref, 'Reglamento del INVU');
+  assert.ok(r.some(a => a.grupo === 'Poás') && r.some(a => a.grupo === 'REG') && r.some(a => a.id === '833-74'));
+  assert.equal(r.find(a => a.id.startsWith('86209-')).ref, 'Reglamento del INVU');
   assert.ok(ids('¿Se puede construir cerca de una naciente en Poás?').some(i => i.startsWith('71269-')));
 });
 test('si el modelo elegido falla, responde el rápido', async () => {

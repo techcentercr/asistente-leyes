@@ -13,11 +13,14 @@ BASE = "https://sinalevi.go.cr"
 URL = BASE + "/ResultadosNormativa/Informacion?param1={}&param3=1"
 PAUSA = 5  # segundos entre leyes, para no cargar el servidor
 LEYES = [40197, 35669, 36307, 48116, 26598, 68300, 41661, 13231, 94469, 27738,
-         11950, 73058, 23261, 49185, 38653, 6530, 31131, 6581]
+         11950, 73058, 23261, 49185, 38653, 6530, 31131, 6581,
+         26421, 56178, 80581]
 INVU = {86209: "Reglamento de Construcciones del INVU",
         90010: "Reglamento de Fraccionamiento y Urbanizaciones del INVU"}
 # La Ley 9017 (71630) y los reglamentos municipales vigentes de Poás
-POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817]
+POAS = [71630, 93118, 79171, 98288, 71269, 102713, 100987, 84569, 98348, 92195, 45817, 92160, 94914]
+DECRETOS = {53160: "Reglamento de la Ley 7600, Igualdad de Oportunidades para Personas con Discapacidad",
+            99253: "Reglamento de Evaluación, Control y Seguimiento Ambiental (SETENA)"}
 
 
 def separar(texto):
@@ -58,20 +61,22 @@ def leer(page, id_):
     numero = re.search(r"\d+", titulos[0])
     extra = {}
     if id_ in INVU:
-        extra = {"clave": str(id_), "ref": "Reglamento del INVU", "grupo": "INVU"}
+        extra = {"clave": str(id_), "ref": "Reglamento del INVU", "grupo": "REG"}
+    elif id_ in DECRETOS:
+        extra = {"clave": str(id_), "ref": f"Decreto {numero.group()}", "grupo": "REG"}
     elif id_ in POAS:
         extra = {"grupo": "Poás"}
         if not titulos[0].startswith("Ley"):
             extra.update(clave=str(id_), ref="Reglamento de Poás")
     return {**extra, "id": id_, "num": numero.group() if numero else "",
-            "nombre": INVU.get(id_, re.sub(r"\s+", " ", titulos[1])),
+            "nombre": {**INVU, **DECRETOS}.get(id_, re.sub(r"\s+", " ", titulos[1])),
             "version": version.group(1) if version else "",
             "consultado": time.strftime("%Y-%m-%d"), "art": separar(texto)}
 
 
 def main():
     from playwright.sync_api import sync_playwright
-    ids = [int(a) for a in sys.argv[1:]] or POAS + LEYES + list(INVU)
+    ids = [int(a) for a in sys.argv[1:]] or POAS + LEYES + list(INVU) + list(DECRETOS)
     robots = RobotFileParser(BASE + "/robots.txt")
     robots.read()
     if not robots.can_fetch("*", URL.format(ids[0])):

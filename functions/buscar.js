@@ -13,7 +13,7 @@ const SIN = {
   aprueba: ['aprobacion', 'adopcion', 'acordar'], recurso: ['revocatoria', 'apelacion'],
   bar: ['alcoholico', 'licencia'], licor: ['alcoholico', 'licencia'], cerveza: ['alcoholico'], guaro: ['alcoholico'], cantina: ['alcoholico'],
   pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],
-  acera: ['via', 'publica', 'accesibilidad'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
+  acera: ['via', 'publica', 'accesibilidad', 'metro'], ancho: ['metro', 'minimo'], parque: ['verde', 'area'], deslizamiento: ['riesgo', 'emergencia'], inundacion: ['riesgo', 'emergencia'], setena: ['viabilidad', 'ambiental', 'evaluacion'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
 };
 export const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Quita plural y vocal final: naciente/nacientes, licencia/licencias
@@ -39,7 +39,7 @@ export function crearIndice(leyes) {
   }
   const medio = docs.reduce((n, d) => n + d.largo, 0) / docs.length;
 
-  return function buscar(pregunta, k = 26) {
+  return function buscar(pregunta, k = 31) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
@@ -61,9 +61,15 @@ export function crearIndice(leyes) {
       return { d, p };
     }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
     // Cada grupo tiene su espacio, para que un reglamento largo no desplace a la ley que lo respalda
-    const cupo = { 'Poás': Math.round(k * 0.3), INVU: Math.round(k * 0.15) }, usados = {};
-    cupo[''] = k - cupo['Poás'] - cupo.INVU;
-    const elegidos = orden.filter(({ d }) => { const g = d.grupo in cupo ? d.grupo : ''; usados[g] = (usados[g] || 0) + 1; return usados[g] <= cupo[g]; });
+    const cupo = { 'Poás': Math.round(k * 0.3), REG: Math.round(k * 0.26) }, usados = {};
+    cupo[''] = k - cupo['Poás'] - cupo.REG;
+    // Dentro de los reglamentos, ninguno acapara el espacio de su grupo
+    const elegidos = orden.filter(({ d }) => {
+      const g = d.grupo in cupo ? d.grupo : '', norma = `n${d.url}`;
+      if ((usados[g] || 0) >= cupo[g] || (g && (usados[norma] || 0) >= Math.ceil(cupo[g] * (g === 'REG' ? 0.35 : 0.5)))) return false;
+      usados[g] = (usados[g] || 0) + 1; usados[norma] = (usados[norma] || 0) + 1;
+      return true;
+    });
     return elegidos
       .map(({ d: { tf, largo, inicio, titulo, ...d } }) => d);
   };

@@ -2,6 +2,10 @@
 <html lang="es"><head><meta charset="utf-8"><title>Consulta de leyes municipales</title>
 <meta name="claude:search" content="Asistente y buscador de leyes que usa una municipalidad en Costa Rica: leyes nacionales, reglamentos del INVU y reglamentos del cantón de Poás. Se pregunta en lenguaje natural y la respuesta cita artículos que se abren ahí mismo. También se busca por palabra, tema o ley. Azul noche con una cinta de la bandera.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Preguntá con tus palabras sobre patentes, construcción, impuestos, calles y trámites municipales. Cada respuesta cita los artículos de la ley.">
+<meta name="theme-color" content="#071b4a">
+<link rel="icon" type="image/png" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://asistente-leyes.vercel.app/"><meta property="og:type" content="website"><meta property="og:locale" content="es_CR"><meta property="og:url" content="https://asistente-leyes.vercel.app/"><meta property="og:title" content="Leyes municipales de Costa Rica y del cantón de Poás"><meta property="og:description" content="Preguntá con tus palabras sobre patentes, construcción, impuestos, calles y trámites municipales. Cada respuesta cita los artículos de la ley."><meta property="og:image" content="https://asistente-leyes.vercel.app/compartir.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
 :root{--navy:#071b4a;--blue:#0a3190;--red:#ce1126;--ink:#131a2b;--mut:#525c72;--line:#d9deea;--pale:#f3f5fa;--mark:#ffe9a8;--bg:#fff;--bor:#b9c3da;--chip:#e8edf9;--av:#fff4d6;--no:#a30d1e;--serif:"Source Serif 4",Georgia,serif}
@@ -53,6 +57,7 @@ h1{font-size:clamp(36px,5.4vw,56px);line-height:1.05}.h>div>p{margin-top:18px;co
 #o1{padding-block:12px 44px}#o1 .r{border-top:3px solid var(--red);padding-top:22px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px 56px}
 #o1 h2{font-size:26px;margin-bottom:14px}.tx{font:400 20px/1.6 var(--serif);white-space:pre-line;max-width:62ch}
 .pr{color:var(--no);font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}.ap{background:var(--av);border-radius:6px;padding:12px 14px;margin-bottom:14px;font-size:15px;max-width:62ch}
+a.b{display:inline-flex;align-items:center;text-decoration:none}.ac{flex-wrap:wrap}
 .ct{border:0;background:var(--chip);color:var(--blue);border-radius:4px;padding:1px 7px;font:500 14px/1.7 Inter,sans-serif}.ct:hover{text-decoration:underline}
 .fu h3{font:600 16px Inter,sans-serif;letter-spacing:0;margin-bottom:6px}.fu details{border-top:1px solid var(--line)}.fu details:last-of-type{border-bottom:1px solid var(--line)}
 .fu summary{padding:12px 0;cursor:pointer;font-weight:500}.fu summary span{display:block;color:var(--mut);font-size:14px;font-weight:400;margin-inline-start:18px}
@@ -165,6 +170,14 @@ const GRUPOS=[['Poás','Normas del cantón de Poás'],['','Leyes nacionales'],['
 const EJ=['¿Puedo abrir una soda sin certificado de uso de suelo?','¿Qué pasa si la municipalidad no resuelve mi permiso a tiempo?','¿A cuántos metros de una naciente se puede construir?','¿Cada cuánto debo declarar mi propiedad?'];
 // La página completa del Código Municipal; en la vista de Claude se abre la publicada
 const CODIGO=MODO==='claude'?'https://asistente-leyes.vercel.app/codigo/':'codigo/';
+// Las leyes se guardan en el dispositivo: la próxima visita abre rápido y el buscador sirve sin internet
+const VER={"leyes.json": "71ed24f270", "extras.json": "f157998ed9"};
+const traer=async f=>{if(MODO!=='api'||!VER[f]||!window.caches)return fetch(f);
+ let c;try{c=await caches.open('leyes-datos')}catch{return fetch(f)}
+ const u=`${f}?v=${VER[f]}`,ya=await c.match(u);if(ya)return ya;
+ try{const r=await fetch(u);if(r.ok)c.put(u,r.clone()).then(async()=>{for(const k of await c.keys())if(k.url.includes('/'+f+'?')&&!k.url.endsWith('?v='+VER[f]))c.delete(k)}).catch(()=>{});return r}
+ catch(e){const vieja=await c.match(f,{ignoreSearch:true});if(vieja)return vieja;throw e}};
+if(MODO==='api'&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nor=s=>[...String(s)].map(c=>{const d=c.normalize('NFD')[0].toLowerCase();return d.length===c.length?d:c}).join('');
 const STOP=new Set('a al ante como con cual cuando de del donde el ella en es esta este hay la las lo los me mi necesito no o para pero por puedo que quien se si sin son su sus un una y ya'.split(' '));
@@ -223,7 +236,7 @@ function draw(){const raw=nor($('q').value),mn=raw.match(/art(?:iculo|\.)?\s*(\d
 $('t').innerHTML=TEMAS.map((t,i)=>`<button data-i="${i}" aria-pressed="false">${t}</button>`).join('');
 const go=()=>{lim=20;draw()};
 $('t').onclick=e=>{const b=e.target.closest('button');if(b){tema=tema==b.dataset.i?-1:+b.dataset.i;go()}};
-$('q').oninput=go;$('ley').onchange=go;$('more').onclick=()=>{lim+=20;draw()};
+let esp;$('q').oninput=()=>{clearTimeout(esp);esp=setTimeout(go,180)};$('ley').onchange=go;$('more').onclick=()=>{lim+=20;draw()};
 $('lim').onclick=()=>{$('q').value='';$('ley').value='';tema=-1;go();$('q').focus()};
 $('c').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('q').value='';tema=-1;$('ley').value=b.dataset.l;go();$('buscar').scrollIntoView()};
 const copiar=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch{b.textContent='No se pudo copiar'}setTimeout(()=>b.textContent=o,1800)};
@@ -344,7 +357,9 @@ function crearIndice(leyes) {
 const INSTRUCCIONES = `Respondés preguntas sobre leyes que usan las municipalidades de Costa Rica.
 Reglas:
 1. Usá únicamente los ARTÍCULOS entregados. No uses conocimiento propio ni menciones otras normas o artículos que no estén en ellos.
-2. Si los artículos responden aunque sea una parte, poné hay_base en true, respondé esa parte y decí qué queda sin resolver. Poné hay_base en false solo si ninguno trata el tema, y decí en una frase qué falta. No supongas.
+2. Si los artículos responden aunque sea una parte, poné hay_base en true, respondé esa parte. Poné hay_base en false solo si ninguno trata el tema, y decí en una frase qué falta. No supongas.
+   La primera frase contesta directamente lo que se preguntó. Si la pregunta admite sí o no, empezá con "Sí", "No", "En principio no" o "Depende de", según lo que permitan los artículos, y dá enseguida la razón. Si una norma obliga a la municipalidad a impedir o rechazar algo, para la persona la respuesta es que en principio no se puede. Si los artículos no lo definen, decí eso en la primera frase.
+   Al final nombrá un vacío solo si es un dato concreto que la persona necesita para actuar y que los artículos no dan. Si no hay ninguno, terminá sin comentarlo: no agregués frases como "queda sin resolver" ni supongas que existen otras normas, planes o excepciones.
 3. Después de cada afirmación legal, poné el identificador del artículo entre corchetes, por ejemplo [4240-28]. Copialo exacto y usá un par de corchetes por cada artículo: [4240-28] [4240-29].
 4. Los textos marcados como Reglamento de Poás y la Ley 9017 rigen solo en el cantón de Poás: aclaralo cuando los uses. Las demás leyes, los decretos y los textos marcados como Reglamento del INVU son nacionales; nunca digás que son solo de Poás. Si la ley nacional y un reglamento tratan el tema, explicá ambos. Poás no tiene un plan regulador vigente entre los textos.
    Los textos marcados como Propuesta de plan regulador NO son ley: son un proyecto sin aprobación ni publicación confirmadas. Respondé primero con lo vigente. Mencioná la propuesta solo si da una medida, regla o requisito concreto sobre lo que se pregunta; si no, no la nombrés. Cuando la mencionés, decilo aparte y al final, empezando con "La propuesta de plan regulador, sin vigencia confirmada, plantea", y nunca la presentés como obligación, requisito ni permiso actual. Si solo la propuesta trata el tema, poné hay_base en true y aclarálo desde la primera frase.
@@ -407,7 +422,9 @@ const pedir=async(sample,pregunta)=>{const arts=indice()(pregunta);if(!arts.leng
  return r};$('av').textContent=(MODO==='api'?'La pregunta se envía a Google Gemini.':'Responde Claude con tu cuenta.')+' No escribás datos personales.';
 const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const conexion=MODO==='claude'?Promise.resolve(window.claude?.use?.('sample')).catch(()=>null):null;
-const consultar=async q=>{if(MODO==='api'){const r=await fetch('/api/preguntar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:q})}),d=await r.json();if(!r.ok)throw{aviso:d.error};return d}
+// Abre WhatsApp con el mensaje escrito; la persona decide si lo envía
+const reporte=(q,r)=>{const a=el('a','Reportar un error','b');a.href='https://wa.me/50687058612?text='+encodeURIComponent(`Reporte de Leyes municipales\n\nPregunta: ${q}\n\nRespuesta: ${r.length>900?r.slice(0,900)+'…':r}\n\nQué está mal: `);a.target='_blank';a.rel='noopener';a.title='Abre WhatsApp con el mensaje listo para enviar a Tech Center CR';return a};
+const consultar=async q=>{if(MODO==='api'){if(!navigator.onLine)throw{aviso:'Estás sin conexión. El asistente necesita internet, pero el buscador de artículos sigue funcionando.'};const r=await fetch('/api/preguntar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:q})}),d=await r.json();if(!r.ok)throw{aviso:d.error};return d}
  const s=await conexion;if(!s)throw{aviso:'El asistente no está disponible en esta vista. Podés usar el buscador.'};return pedir(s,q)};
 $('ej').append(...EJ.map(t=>el('button',t)));
 $('ej').onclick=e=>{const b=e.target.closest('button');if(b&&!$('bp').disabled){$('p').value=b.textContent;$('fp').requestSubmit()}};
@@ -421,9 +438,9 @@ $('fp').onsubmit=async e=>{e.preventDefault();const q=$('p').value.trim(),o=$('o
   const ds=d.fuentes.map((f,i)=>{const t=el('details'),s=el('summary',`Artículo ${f.articulo}`),c=el('div');s.append(el('span',`${f.ley}, ${f.ref}`));c.append(...f.texto.split('\n').map(p=>el('p',p)));if(f.url){const a=el('a','Ver en SINALEVI');a.href=f.url;a.target='_blank';a.rel='noopener';c.append(a)}else c.append(el('span','Propuesta, sin vigencia confirmada','pr'));t.append(s,c);return t});
   let u=0;for(const m of d.respuesta.matchAll(/\[([^\]\s]+)\]/g)){const x=por.get(m[1]);if(!x)continue;tx.append(d.respuesta.slice(u,m.index));const b=el('button',`art. ${x[0].articulo}, ${x[0].ref}`,'ct');b.type='button';b.onclick=()=>{ds[x[1]].open=true;ds[x[1]].scrollIntoView({block:'center'})};tx.append(b);u=m.index+m[0].length}
   tx.append(d.respuesta.slice(u));const prop=d.fuentes.some(f=>f.grupo==='PROP')?'Esta respuesta cita la propuesta de plan regulador de Poás. No consta que esté aprobada ni publicada en La Gaceta: no la tomés como norma vigente.':'';pinta(...(prop?[el('p',prop,'ap')]:[]),tx);
-  if(ds.length){const ac=el('div','','ac'),c=el('button','Copiar respuesta','b');c.onclick=()=>copiar(c,`${q}\n\n${prop?prop+'\n\n':''}${tx.textContent}\n\nFuentes:\n${d.fuentes.map(f=>`- Artículo ${f.articulo}, ${f.ley}, ${f.ref}${f.url?': '+f.url:''}`).join('\n')}\n\nRespuesta generada por IA. Verificar el texto oficial.`);ac.append(c);if(VOZ){const v=el('button','Escuchar','b');v.onclick=()=>leer(v,`${prop} ${d.respuesta.replace(/\[[^\]\s]+\]/g,'')}`);ac.append(v)}
+  if(ds.length){const ac=el('div','','ac'),c=el('button','Copiar respuesta','b');c.onclick=()=>copiar(c,`${q}\n\n${prop?prop+'\n\n':''}${tx.textContent}\n\nFuentes:\n${d.fuentes.map(f=>`- Artículo ${f.articulo}, ${f.ley}, ${f.ref}${f.url?': '+f.url:''}`).join('\n')}\n\nRespuesta generada por IA. Verificar el texto oficial.`);ac.append(c);if(VOZ){const v=el('button','Escuchar','b');v.onclick=()=>leer(v,`${prop} ${d.respuesta.replace(/\[[^\]\s]+\]/g,'')}`);ac.append(v)}ac.append(reporte(q,tx.textContent));
    iz.append(ac,el('p','Respuesta generada por IA. Leé los artículos citados antes de decidir.','pie'));de.append(el('h3',ds.length===1?'Artículo citado':'Artículos citados'),...ds)}
-  else{const ac=el('div','','ac'),b=el('button','Buscar estas palabras','b');b.onclick=()=>{$('q').value=q;$('ley').value='';tema=-1;go();$('buscar').scrollIntoView()};ac.append(b);iz.append(ac)}
+  else{const ac=el('div','','ac'),b=el('button','Buscar estas palabras','b');b.onclick=()=>{$('q').value=q;$('ley').value='';tema=-1;go();$('buscar').scrollIntoView()};ac.append(b,reporte(q,tx.textContent));iz.append(ac)}
  }catch(x){pinta(el('p',x?.aviso||(x?.code==='rate_limited'?'Llegaste al límite de uso por ahora. Probá más tarde.':x?.code==='not_granted'?'Hace falta tu permiso para usar Claude en esta página.':'No se pudo responder. Intentá de nuevo; el buscador sigue funcionando.')))}
  $('bp').disabled=false;$('bp').textContent='Preguntar'};
 if(SOLO_BUSCAR){$('in').textContent='Escribí tu consulta y encontrá los artículos relacionados, con enlace a su texto oficial.';$('lp').textContent='¿Qué querés buscar?';$('bp').textContent='Buscar';$('av').textContent='Esta versión busca artículos. No genera respuestas con IA.';
@@ -435,14 +452,14 @@ const AJ={letra:0,oscuro:0,contraste:0,...get('leyes-ajustes')},LT=['normal','gr
 const ajustar=()=>{const h=document.documentElement;for(const k in AJ)AJ[k]?h.setAttribute('data-'+k,AJ[k]):h.removeAttribute('data-'+k);for(const b of $('aj').querySelectorAll('button')){const k=b.dataset.k;if(k==='letra')b.textContent='Letra: '+LT[AJ.letra];else b.setAttribute('aria-pressed',!!AJ[k])}};
 $('aj').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;AJ[k]=k==='letra'?(AJ.letra+1)%3:AJ[k]?0:1;ajustar();put('leyes-ajustes',AJ)};
 document.addEventListener('click',e=>{if(!$('aj').contains(e.target))$('aj').open=false});$('aj').onkeydown=e=>{if(e.key==='Escape'){$('aj').open=false;$('aj').firstChild.focus()}};ajustar();
-const guias=async()=>{try{const x=await fetch('extras.json');if(!x.ok)return;X=await x.json()}catch{return}
+const guias=async()=>{try{const x=await traer('extras.json');if(!x.ok)return;X=await x.json()}catch{return}
  for(const i in X.citas)for(const j of X.citas[i])(CITAN[j]??=[]).push(i);indexar();
  $('gf').innerHTML=X.faq.map(f=>`<details><summary>${esc(f.q)}</summary><div><p>${esc(f.a)}</p><div class="ch">${f.arts.map(i=>chip(i,'tema')).join('')}</div></div></details>`).join('');
  $('gt').innerHTML=X.guias.map(g=>`<details><summary>${esc(g.t)}</summary><div><p>${esc(g.i)}</p><ul class="li">${g.arts.filter(i=>POR.has(i)).map(i=>`<li><button data-a="${i}">Art. ${esc(POR.get(i).n)}. ${esc(X.com[i]?.t||'')}</button></li>`).join('')}</ul>${g.mas.length?`<p><b>También aplica</b></p><ul class="li">${g.mas.map(i=>L.find(l=>l.id===i)).filter(Boolean).map(l=>`<li><button data-n="${l.id}">${esc(l.ref?l.nombre:l.nombre+', '+ref(l))}</button></li>`).join('')}</ul>`:''}</div></details>`).join('');
  $('gd').innerHTML=X.glosario.map(g=>`<div><dt>${esc(g.t)}</dt><dd>${esc(g.d)}${g.arts.length?`<div class="ch">${g.arts.map(i=>chip(i)).join('')}</div>`:''}</dd></div>`).join('');
  $('gt').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;$('q').value='';tema=-1;$('ley').value=b.dataset.n;go();$('buscar').scrollIntoView()};
  $('guias').hidden=$('ng').hidden=false;draw()};
-(async()=>{try{const x=await fetch('leyes.json');if(x.ok){const d=await x.json();if(valid(d))L=DEF=d}}catch{}
+(async()=>{try{const x=await traer('leyes.json');if(x.ok){const d=await x.json();if(valid(d))L=DEF=d}}catch{}
 const saved=get('leyes-json');if(saved&&valid(saved))L=saved;
 load();const h=window.claude?.hot,start=d=>{const u=d?.ui||get('leyes-ui');if(u){if(u.p)$('p').value=u.p;$('q').value=u.q||'';$('ley').value=u.ley||'';if(!$('ley').value)$('ley').value='';tema=u.tema??-1}draw()};
 h?.snapshot?.(()=>({ui:{p:$('p').value,q:$('q').value,ley:$('ley').value,tema}}));h?.ready?h.ready(start):start(h?.data);guias()})();

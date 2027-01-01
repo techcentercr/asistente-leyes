@@ -82,3 +82,8 @@ test('la propuesta solo entra en preguntas de zonificación, construcción o pla
   for (const q of ['¿Qué lote mínimo pide la zona agropecuaria?', '¿Necesito permiso para construir una casa?', '¿Qué dice el plan regulador sobre calles?']) assert.ok(hay(q), q);
   for (const q of ['¿Cómo se distribuye el impuesto a los combustibles entre las municipalidades?', '¿Quién nombra al auditor interno?', '¿Puedo pagar en tractos una deuda?']) assert.ok(!hay(q), q);
 });
+
+test('los deberes del propietario incluyen siempre la multa del Código Municipal', () => {
+  for (const q of ['¿Qué multa me ponen si no limpio un lote en Poás?', '¿Cuánto es la multa por no hacer la acera?'])
+    assert.ok(ids(q).includes('7794-84') && ids(q).includes('7794-85'), q);
+});

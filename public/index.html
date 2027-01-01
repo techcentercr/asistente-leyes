@@ -315,10 +315,15 @@ function crearIndice(leyes) {
   const base0 = docs.filter(d => d.grupo !== 'PROP'), total = base0.length;
   const medio = base0.reduce((n, d) => n + d.largo, 0) / total;
 
+  // Deberes del propietario y sus multas: el Código Municipal siempre acompaña a los reglamentos sobre lo mismo
+  const DEBERES = t => /\b(lotes?|predios?|propiedad(es)?|terrenos?|aceras?|fincas?|solar(es)?)\b/.test(t)
+    && /\b(limpi|malez|monte|montazal|charral|cercar|cercad|cercas|sin cerca|chape|escombro|vegetacion|podar|poda\b|mult|sancion|debo hacer|construir la acera|hacer la acera|arregl|mantenimiento|quien (hace|paga|construye))/.test(t);
+
   return function buscar(pregunta, k = 40, todo = false) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
+    const deberes = DEBERES(normalizar(pregunta));
     const pedido = normalizar(pregunta).match(/art(?:iculo|\.)?\s*(\d+)/)?.[1];
     const orden = docs.map(d => {
       let p = 0;
@@ -331,6 +336,7 @@ function crearIndice(leyes) {
       if ([...pesos.keys()].some(t => d.titulo.has(t) && !['ley', 'general', 'reglamento', 'municipal', 'municipalidad', 'poa', 'canton'].includes(t))) p *= 1.3;
       if (pedido && d.articulo.split(' ')[0] === pedido) p += 6;
       if (d.ref.startsWith('Ley') && base.includes(d.num)) p += 4;
+      if (deberes && (d.id === '7794-84' || d.id === '7794-85')) p += 1000;
       // Lo que rige en el cantón pesa un poco más; mucho más si la pregunta lo nombra
       if (d.grupo === 'Poás') p *= base.includes('poas') ? 1.4 : 1.1;
       // Las medidas por zona están en las tablas de parámetros urbanísticos
@@ -359,11 +365,11 @@ const INSTRUCCIONES = `Respondés preguntas sobre leyes que usan las municipalid
 Reglas:
 1. Usá únicamente los ARTÍCULOS entregados. No uses conocimiento propio ni menciones otras normas o artículos que no estén en ellos.
 2. Si los artículos responden aunque sea una parte, poné hay_base en true, respondé esa parte. Poné hay_base en false solo si ninguno trata el tema, y decí en una frase qué falta. No supongas.
-   La primera frase contesta directamente lo que se preguntó. Si la pregunta admite sí o no, empezá con "Sí", "No", "En principio no" o "Depende de", según lo que permitan los artículos, y dá enseguida la razón. Si una norma obliga a la municipalidad a impedir o rechazar algo, para la persona la respuesta es que en principio no se puede. Si los artículos no lo definen, decí eso en la primera frase.
+   La primera frase contesta directamente lo que se preguntó. Si pregunta cuánto, qué, cuál, quién o cuándo, empezá con ese dato y nunca con "Sí". Si la pregunta admite sí o no, empezá con "Sí", "No", "En principio no" o "Depende de", según lo que permitan los artículos, y dá enseguida la razón. Si una norma obliga a la municipalidad a impedir o rechazar algo, para la persona la respuesta es que en principio no se puede. Si los artículos no lo definen, decí eso en la primera frase.
    Cada regla vale solo para el caso que describe su artículo. Si el artículo trata de otra situación (por ejemplo, permisos de construcción, terrenos de finca o solo instituciones públicas), decilo así o no lo usés; no lo presentés como si regulara lo que se preguntó. No le agregués a una regla o multa condiciones, excepciones ni requisitos que su texto no diga.
    Al final nombrá un vacío solo si es un dato concreto que la persona necesita para actuar y que los artículos no dan. Si no hay ninguno, terminá sin comentarlo: no agregués frases como "queda sin resolver" ni supongas que existen otras normas, planes o excepciones.
 3. Después de cada afirmación legal, poné el identificador del artículo entre corchetes, por ejemplo [4240-28]. Copialo exacto y usá un par de corchetes por cada artículo: [4240-28] [4240-29].
-4. Cada artículo trae su ALCANCE: NACIONAL rige en todo el país y SOLO POÁS rige solo en ese cantón. Respetalo: nunca escribás "en Poás" o "en el cantón de Poás" para introducir una regla NACIONAL. Los textos marcados como Reglamento de Poás y la Ley 9017 (impuestos municipales de Poás) rigen solo en el cantón de Poás: aclaralo cuando los uses. La Ley 9047, de licores, es nacional. Las demás leyes, los decretos y los textos marcados como Reglamento del INVU son nacionales; nunca digás que son solo de Poás. Si la ley nacional y un reglamento tratan el tema, explicá ambos. Poás no tiene un plan regulador vigente entre los textos.
+4. Cada artículo trae su ALCANCE: NACIONAL rige en todo el país y SOLO POÁS rige solo en ese cantón. Respetalo: nunca escribás "en Poás" o "en el cantón de Poás" para introducir una regla NACIONAL. Los textos marcados como Reglamento de Poás y la Ley 9017 (impuestos municipales de Poás) rigen solo en el cantón de Poás: aclaralo cuando los uses. La Ley 9047, de licores, es nacional. Las demás leyes, los decretos y los textos marcados como Reglamento del INVU son nacionales; nunca digás que son solo de Poás. Si la ley nacional y un reglamento tratan el tema, explicá ambos. Si dan montos, porcentajes, plazos o requisitos distintos para lo mismo, no des solo el del reglamento: respondé primero con el de la ley, que tiene mayor rango, después decí cuál da el reglamento, y advertí que puede estar desactualizado y que hay que confirmarlo con la municipalidad. Poás no tiene un plan regulador vigente entre los textos.
    Los textos marcados como Propuesta de plan regulador NO son ley: son un proyecto sin aprobación ni publicación confirmadas. Respondé primero con lo vigente. Mencioná la propuesta solo si da una medida, regla o requisito concreto sobre lo que se pregunta; si no, no la nombrés. Cuando la mencionés, decilo aparte y al final, empezando con "La propuesta de plan regulador, sin vigencia confirmada, plantea", y nunca la presentés como obligación, requisito ni permiso actual. Si solo la propuesta trata el tema, poné hay_base en true y aclarálo desde la primera frase.
    Primero leé completos los artículos que tocan el tema y anotá en puntos cada distancia, monto, plazo, categoría y excepción. La respuesta tiene que cubrir todos esos puntos: si hay varias distancias o categorías, decilas todas.
 5. Si un artículo dice PARCIAL y eso puede cambiar la respuesta, advertilo.

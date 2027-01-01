@@ -65,10 +65,15 @@ export function crearIndice(leyes) {
   const base0 = docs.filter(d => d.grupo !== 'PROP'), total = base0.length;
   const medio = base0.reduce((n, d) => n + d.largo, 0) / total;
 
+  // Deberes del propietario y sus multas: el Código Municipal siempre acompaña a los reglamentos sobre lo mismo
+  const DEBERES = t => /\b(lotes?|predios?|propiedad(es)?|terrenos?|aceras?|fincas?|solar(es)?)\b/.test(t)
+    && /\b(limpi|malez|monte|montazal|charral|cercar|cercad|cercas|sin cerca|chape|escombro|vegetacion|podar|poda\b|mult|sancion|debo hacer|construir la acera|hacer la acera|arregl|mantenimiento|quien (hace|paga|construye))/.test(t);
+
   return function buscar(pregunta, k = 40, todo = false) {
     const pesos = new Map(), base = palabras(pregunta);
     for (const w of base) pesos.set(raiz(w), 1);
     for (const w of base) for (const s of sinonimos.get(raiz(w)) || []) if (!pesos.has(raiz(s))) pesos.set(raiz(s), 0.5);
+    const deberes = DEBERES(normalizar(pregunta));
     const pedido = normalizar(pregunta).match(/art(?:iculo|\.)?\s*(\d+)/)?.[1];
     const orden = docs.map(d => {
       let p = 0;
@@ -81,6 +86,7 @@ export function crearIndice(leyes) {
       if ([...pesos.keys()].some(t => d.titulo.has(t) && !['ley', 'general', 'reglamento', 'municipal', 'municipalidad', 'poa', 'canton'].includes(t))) p *= 1.3;
       if (pedido && d.articulo.split(' ')[0] === pedido) p += 6;
       if (d.ref.startsWith('Ley') && base.includes(d.num)) p += 4;
+      if (deberes && (d.id === '7794-84' || d.id === '7794-85')) p += 1000;
       // Lo que rige en el cantón pesa un poco más; mucho más si la pregunta lo nombra
       if (d.grupo === 'Poás') p *= base.includes('poas') ? 1.4 : 1.1;
       // Las medidas por zona están en las tablas de parámetros urbanísticos

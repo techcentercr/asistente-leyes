@@ -15,6 +15,7 @@ const SIN = {
   pozo: ['agua', 'concesion', 'subterranea'], calle: ['camino', 'via', 'publica'], cerrar: ['cierre'], rampa: ['accesibilidad', 'discapacidad'],
   acera: ['via', 'publica', 'accesibilidad', 'metro'], ancho: ['metro', 'minimo'], parque: ['verde', 'area'], deslizamiento: ['riesgo', 'emergencia'], inundacion: ['riesgo', 'emergencia'], setena: ['viabilidad', 'ambiental', 'evaluacion'], discapacidad: ['accesibilidad'], auditor: ['auditoria'], auditoria: ['auditor'], licitacion: ['reducida', 'menor', 'mayor'],
   expropiar: ['expropiacion', 'justiprecio'], expropian: ['expropiacion', 'justiprecio'], jurada: ['situacion', 'patrimonial', 'obligado', 'funcionario', 'declarar'],
+  arbol: ['arbolado', 'tala', 'corta'], cortar: ['corta', 'tala', 'poda'], podar: ['poda'],
   informacion: ['peticion'], solicitud: ['peticion'], combustible: ['destino', 'recaudacion', 'vial', 'recurso'], gasolina: ['combustible', 'vial'],
   autonomia: ['autonoma', 'corporacion', 'gobierno', 'local'], demandar: ['incoar', 'contencioso', 'administrativo', 'maximo'], demanda: ['incoar', 'contencioso'],
   distribuye: ['destino', 'girar', 'recaudacion'], silvestre: ['fauna', 'vida'], cementerio: ['fosa', 'boveda', 'nicho'], soborno: ['corrupcion', 'cohecho'],
